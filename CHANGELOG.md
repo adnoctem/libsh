@@ -1,3 +1,14 @@
+## [0.8.0](https://github.com/adnoctem/libsh/compare/v0.7.0...v0.8.0) (2026-12-22)
+
+### Features
+
+* **lib:** connect tcp_wait through /dev/tcp under timeout ([d91086e](https://github.com/adnoctem/libsh/commit/d91086e0db7c1c6834a7aca19d84bc2466cb9841))
+* **lib:** prefer respondr in http_probe ([a75fa2d](https://github.com/adnoctem/libsh/commit/a75fa2d4833e0daba82d0eefff5863d44c0e19b6))
+
+### Bug Fixes
+
+* **lib:** write os date output with the printf builtin ([a213e3a](https://github.com/adnoctem/libsh/commit/a213e3afa68434e682fd74945c83d1a43a954b66))
+
 ## [0.7.0](https://github.com/adnoctem/libsh/compare/v0.6.0...v0.7.0) (2026-09-13)
 
 ### Features
