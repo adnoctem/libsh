@@ -8,6 +8,8 @@
 ## ✏️ Planned Changes
 
 - [ ] Build a container-based end-to-end harness for operational scripts, using BATS `setup_suite` for shared setup
+- [ ] Test `lib::net::http_probe` against a released `respondr` (adnoctem/netory); its backend is covered only by a
+      contract stub, and `test/integration/http.sh` exercises the `curl` backend alone
 
 ## 💡 Ideas
 

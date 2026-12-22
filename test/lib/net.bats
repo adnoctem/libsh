@@ -237,6 +237,48 @@ hide_commands() {
   }
 }
 
+#######################################
+# Install a respondr fixture that follows the respondr http contract.
+# RESPONDR_MODE selects a status code, 'transport' or 'usage'; 'mismatch'
+# prints 200 but exits 1. Arguments and stdin are logged.
+# Globals:
+#   TEST_TMP (read)
+# Arguments:
+#   None
+# Outputs:
+#   Executable fixture on disk; command errors to stderr.
+# Returns:
+#   The chmod status.
+#######################################
+install_fake_respondr() {
+  cat >"$TEST_TMP/bin/respondr" <<-FAKE
+		#!/usr/bin/env bash
+		printf '%s\n' "\$@" >"$TEST_TMP/respondr-args.log"
+		[[ \$1 == http ]] || exit 2
+		shift
+		while [[ \$# -gt 1 ]]; do
+		  case \$1 in
+		    --timeout) [[ \$2 =~ ^[1-9][0-9]*\$ ]] || exit 2; shift 2 ;;
+		    --follow-redirects) shift ;;
+		    *) exit 2 ;;
+		  esac
+		done
+		[[ \$# == 1 && \$1 == - ]] || exit 2
+		IFS= read -r url || exit 2
+		printf '%s\n' "\$url" >"$TEST_TMP/respondr-stdin.log"
+		[[ \$url == http://* || \$url == https://* ]] || exit 2
+		mode=\${RESPONDR_MODE:-200}
+		case \$mode in
+		  transport) exit 3 ;;
+		  usage) exit 2 ;;
+		  mismatch) printf '200\n'; exit 1 ;;
+		  2??) printf '%s\n' "\$mode"; exit 0 ;;
+		  *) printf '%s\n' "\$mode"; exit 1 ;;
+		esac
+	FAKE
+  chmod +x "$TEST_TMP/bin/respondr"
+}
+
 @test "tcp_wait nc fallback counts attempts and sleeps exactly, returning on exhaustion" {
   hide_commands timeout
   install_fake_nc 999
@@ -1110,6 +1152,7 @@ install_fake_darwin_tools() {
 }
 
 @test "HTTP probe uses bounded verified GET defaults and hides URL from curl arguments" {
+  hide_commands respondr
   # shellcheck disable=SC2329 # called by http_probe
   curl() {
     [[ $1 == --disable ]] || return 9
@@ -1127,6 +1170,7 @@ install_fake_darwin_tools() {
 }
 
 @test "HTTP probe supports redirect flags and a total timeout without HTTPS downgrade" {
+  hide_commands respondr
   # shellcheck disable=SC2329 # called by http_probe
   curl() {
     [[ " $* " == *' --location '* && " $* " == *' --max-redirs 5 '* ]] || return 9
@@ -1142,6 +1186,7 @@ install_fake_darwin_tools() {
 }
 
 @test "HTTP rejection transport errors and invalid invocations are distinguishable" {
+  hide_commands respondr
   # shellcheck disable=SC2329 # called by http_probe
   curl() { printf 404; }
   run lib::net::http_probe https://host
@@ -1178,6 +1223,10 @@ install_fake_darwin_tools() {
   run bash -c '
     source "$1/lib/lib.sh"
     set -euo pipefail
+    command() {
+      [[ $1 != -v || $2 != respondr ]] || return 1
+      builtin command "$@"
+    }
     curl() { printf 200; }
     declare -a OPTS=(caller)
     declare -A OPTS_HELP=([caller]=help) OPTS_VALUES=([caller]=value)
@@ -1191,6 +1240,7 @@ install_fake_darwin_tools() {
 }
 
 @test "HTTP probe allows URL fragments and distinguishes missing tools or malformed responses" {
+  hide_commands respondr
   # shellcheck disable=SC2329 # called by http_probe
   curl() { printf 200; }
   run lib::net::http_probe 'http://host/path#fragment'
@@ -1203,11 +1253,69 @@ install_fake_darwin_tools() {
   assert_failure 3
   [[ $output != *000* ]]
 
-  # shellcheck disable=SC2329 # availability fixture
-  command() {
-    [[ $1 != -v || $2 != curl ]] || return 1
-    builtin command "$@"
-  }
+  install_fake_respondr
+  hide_commands respondr curl
   run lib::net::http_probe http://host
   assert_failure 3
+  assert_output --partial 'http_probe requires respondr or curl.'
+  [[ ! -e $TEST_TMP/respondr-args.log ]]
+}
+
+@test "HTTP probe prefers respondr and keeps the URL out of its arguments" {
+  install_fake_respondr
+  # shellcheck disable=SC2329 # must not be called while respondr exists
+  curl() { return 9; }
+  run lib::net::http_probe 'https://user:private-value@host/path'
+  assert_success
+  assert_output 200
+  [[ $(cat "$TEST_TMP/respondr-args.log") == $'http\n--timeout\n10\n-' ]]
+  [[ $(cat "$TEST_TMP/respondr-stdin.log") == 'https://user:private-value@host/path' ]]
+
+  run lib::net::http_probe https://host --timeout 7 -f
+  assert_success
+  [[ $(cat "$TEST_TMP/respondr-args.log") == $'http\n--timeout\n7\n--follow-redirects\n-' ]]
+}
+
+@test "HTTP probe maps respondr results onto its return contract" {
+  install_fake_respondr
+  local mode
+  for mode in 200 204 299; do
+    RESPONDR_MODE=$mode run lib::net::http_probe https://host
+    assert_success
+    assert_output "$mode"
+  done
+  for mode in 101 302 404 503; do
+    RESPONDR_MODE=$mode run lib::net::http_probe https://host
+    assert_failure 1
+    assert_output "$mode"
+  done
+
+  RESPONDR_MODE=transport run lib::net::http_probe https://host
+  assert_failure 3
+  assert_output --partial 'HTTP transport failed.'
+  RESPONDR_MODE=usage run lib::net::http_probe https://host
+  assert_failure 2
+  RESPONDR_MODE=mismatch run lib::net::http_probe https://host
+  assert_failure 3
+  [[ $output != *200* ]]
+
+  run lib::net::http_probe ftp://host
+  assert_failure 2
+  run lib::net::http_probe https://host --timeout 0
+  assert_failure 2
+  [[ $(cat "$TEST_TMP/respondr-stdin.log") == https://host ]]
+}
+
+@test "HTTP probe respondr path preserves strict shell settings" {
+  install_fake_respondr
+  run bash -c '
+    source "$1/lib/lib.sh"
+    set -euo pipefail
+    before=$(set +o; pwd; umask)
+    RESPONDR_MODE=404 lib::net::http_probe https://host || status=$?
+    after=$(set +o; pwd; umask)
+    [[ $before == "$after" && $status == 1 ]]
+  ' _ "$REPO_ROOT"
+  assert_success
+  assert_output 404
 }

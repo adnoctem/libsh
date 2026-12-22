@@ -1534,10 +1534,14 @@ function lib::net::dns_lookup() {
 # Probe HTTP(S) with one GET, accepting only 2xx responses.
 # TLS verification stays enabled. Redirects are opt-in, capped at five, and
 # cannot downgrade HTTPS to HTTP. The total timeout includes redirects.
-# The URL is supplied to curl on stdin; response bodies and curl diagnostics
-# are discarded. Proxy and trust-store environment settings remain effective.
+# The URL is supplied to the backend on stdin, never in its argv; response
+# bodies and backend diagnostics are discarded.
+# Backends: respondr (adnoctem/netory) when it is on PATH, curl otherwise.
+# respondr ignores proxy environment variables and follows redirects only
+# to the same host. curl honors its proxy and trust-store environment and
+# may follow redirects to other hosts.
 # Globals:
-#   PATH and curl proxy/trust environment (read)
+#   PATH (read); curl proxy/trust environment (read by the curl backend)
 # Arguments:
 #   1 - HTTP(S) URL
 #   2+ - Optional --timeout SECONDS (positive integer, default 10),
@@ -1547,13 +1551,13 @@ function lib::net::dns_lookup() {
 #   sanitized errors on stderr. No status on transport failure.
 # Returns:
 #   0 accepted 2xx, 1 rejected HTTP status, 2 invalid invocation/URL,
-#   3 missing curl or transport/TLS/timeout failure. Never exits.
+#   3 missing backend or transport/TLS/timeout failure. Never exits.
 # Dependencies:
-#   curl, checked only at invocation.
+#   respondr or curl, checked only at invocation.
 #######################################
 function lib::net::http_probe() {
   [[ $# -ge 1 ]] || return 2
-  local url=$1 timeout status scheme redirects
+  local url=$1 timeout status scheme redirects rc=0
   local -A __libsh_net_uri=()
   # Parser inputs are consumed through Bash dynamic scope.
   # shellcheck disable=SC2034
@@ -1579,13 +1583,45 @@ function lib::net::http_probe() {
       return 2
       ;;
   esac
-  if [[ ${OPTS_VALUES[follow]:-0} == 1 ]]; then
-    options+=(--location)
+
+  if command -v respondr >/dev/null 2>&1; then
+    if [[ ${OPTS_VALUES[follow]:-0} == 1 ]]; then
+      options+=(--follow-redirects)
+    fi
+
+    # respondr reads the URL from stdin for '-', keeping it out of argv.
+    status=$(respondr http --timeout "$timeout" ${options[@]+"${options[@]}"} - \
+      <<<"$url" 2>/dev/null) || rc=$?
+    case $rc in
+      0 | 1) ;;
+      2)
+        lib::log::print_error 'http_probe backend rejected the URL.'
+        return 2
+        ;;
+      *)
+        lib::log::print_error 'HTTP transport failed.'
+        return 3
+        ;;
+    esac
+
+    # The exit status must agree with the printed status class.
+    if [[ ! $status =~ ^[1-5][0-9][0-9]$ ]] || [[ $rc == 0 && $status != 2* ]] \
+      || [[ $rc == 1 && $status == 2* ]]; then
+      lib::log::print_error 'HTTP transport returned no valid status.'
+      return 3
+    fi
+
+    printf '%s' "$status"
+    return "$rc"
   fi
 
   if ! command -v curl >/dev/null 2>&1; then
-    lib::log::print_error 'http_probe requires curl.'
+    lib::log::print_error 'http_probe requires respondr or curl.'
     return 3
+  fi
+
+  if [[ ${OPTS_VALUES[follow]:-0} == 1 ]]; then
+    options+=(--location)
   fi
 
   # Validated URI text cannot contain quotes, backslashes or literal newlines,

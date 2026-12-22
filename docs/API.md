@@ -1443,9 +1443,12 @@ netcat; host and port reach the child's constant script as positional arguments.
 Without `timeout`, as on stock macOS, it falls back to OpenBSD-compatible `nc`
 (including macOS `-G`) and `uname`. `sleep` is required either way. There is no
 sleep after success or the final attempt. DNS resolution and command overhead
-are outside the retry budget. `http_probe` requires `curl`, verifies TLS, and
-discards response bodies. Redirects are opt-in, capped at five and cannot
-downgrade HTTPS to HTTP.
+are outside the retry budget. `http_probe` uses `respondr` (adnoctem/netory)
+when it is on `PATH` and `curl` otherwise; both verify TLS and discard response
+bodies. Redirects are opt-in, capped at five and cannot downgrade HTTPS to HTTP.
+The `respondr` backend ignores proxy environment variables and follows only
+same-host redirects; the `curl` backend honors its proxy and trust-store
+environment and may follow redirects to other hosts.
 
 ```bash
 uri='https://example.org:8443/status?ready=1'
@@ -1901,8 +1904,10 @@ lib::net::http_probe URL [--timeout SECONDS] [-f|--follow-redirects]
 
 Probe HTTP(S) with one GET, accepting only 2xx responses. TLS verification stays enabled. Redirects
 are opt-in, capped at five, and cannot downgrade HTTPS to HTTP. The total timeout includes
-redirects. The URL is supplied to curl on stdin; response bodies and curl diagnostics are discarded.
-Proxy and trust-store environment settings remain effective.
+redirects. The URL is supplied to the backend on stdin, never in its argv; response bodies and
+backend diagnostics are discarded. Backends: respondr (adnoctem/netory) when it is on PATH, curl
+otherwise. respondr ignores proxy environment variables and follows redirects only to the same host.
+curl honors its proxy and trust-store environment and may follow redirects to other hosts.
 
 **Arguments:**
 
@@ -1913,12 +1918,12 @@ Proxy and trust-store environment settings remain effective.
 **Outputs:** Final HTTP status without a newline on HTTP completion, even if rejected; sanitized errors on
 stderr. No status on transport failure.
 
-**Returns:** 0 accepted 2xx, 1 rejected HTTP status, 2 invalid invocation/URL, 3 missing curl or
+**Returns:** 0 accepted 2xx, 1 rejected HTTP status, 2 invalid invocation/URL, 3 missing backend or
 transport/TLS/timeout failure. Never exits.
 
-**Globals:** PATH and curl proxy/trust environment (read)
+**Globals:** PATH (read); curl proxy/trust environment (read by the curl backend)
 
-**Dependencies:** curl, checked only at invocation.
+**Dependencies:** respondr or curl, checked only at invocation.
 
 ### Options
 
