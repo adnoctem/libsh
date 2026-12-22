@@ -12,17 +12,21 @@
 # Arguments:
 #   None
 # Outputs:
-#   YYYY-MM-DDTHH:MM:SSZ and a newline to stdout; backend errors to stderr.
+#   YYYY-MM-DDTHH:MM:SSZ and a newline to stdout, written by the printf
+#   builtin; backend errors to stderr.
 # Returns:
-#   0 success, 1 date/output failure, 2 unexpected arguments.
+#   0 success, 1 date failure or failed stdout write, 2 unexpected arguments.
 # Dependencies:
 #   date (GNU and BSD formats supported).
 #######################################
 # shellcheck disable=SC2120 # public helper rejects unexpected arguments
 function lib::os::date() {
+  local now
+
   [[ $# == 0 ]] || return 2
 
-  date -u '+%Y-%m-%dT%H:%M:%SZ' || return 1
+  now=$(date -u '+%Y-%m-%dT%H:%M:%SZ') || return 1
+  printf '%s\n' "$now" || return 1
 }
 
 #######################################
