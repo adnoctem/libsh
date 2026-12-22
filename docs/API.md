@@ -1482,6 +1482,8 @@ retry budget is exhausted.
 
 **Returns:** 0 once the connection succeeds. Exits 1 if it never does.
 
+**Dependencies:** Same as lib::net::tcp_wait.
+
 #### `lib::net::tcp_dsn_probe`
 
 ```text
@@ -1509,6 +1511,8 @@ instead.
 **Outputs:** Same as lib::net::tcp_probe.
 
 **Returns:** Same as lib::net::tcp_probe.
+
+**Dependencies:** trurl, plus the lib::net::tcp_wait dependencies.
 
 #### `lib::net::endpoint_from_uri`
 
@@ -1574,6 +1578,8 @@ Resolve the interface name of the default network adapter, via the lowest-metric
 
 **Returns:** 0 on success, 1 if no default route/adapter was found.
 
+**Dependencies:** uname, awk, sort and head; Linux ip (iproute2) or macOS route.
+
 #### `lib::net::ip_address`
 
 ```text
@@ -1593,6 +1599,9 @@ link-local; falls back to link-local if no routable address is assigned.
 
 **Returns:** 0 on success, 1 if no address of that family was found.
 
+**Dependencies:** uname, awk, cut and head; Linux ip (iproute2) or macOS ipconfig and ifconfig, plus
+default_adapter when no interface is given.
+
 #### `lib::net::subnet_mask`
 
 ```text
@@ -1608,6 +1617,9 @@ Resolve the IPv4 subnet mask of an adapter, in dotted-decimal form.
 **Outputs:** The mask to stdout. An error to stderr on failure.
 
 **Returns:** 0 on success, 1 if no IPv4 mask was found.
+
+**Dependencies:** uname, awk, cut and head; Linux ip (iproute2) or macOS ifconfig, plus default_adapter
+when no interface is given.
 
 #### `lib::net::default_gateway`
 
@@ -1627,6 +1639,9 @@ Resolve the default gateway of an adapter.
 
 **Returns:** 0 on success, 1 if no gateway of that family was found.
 
+**Dependencies:** uname, awk and head; Linux ip (iproute2) or macOS route, plus default_adapter when no
+interface is given.
+
 #### `lib::net::dns_servers`
 
 ```text
@@ -1645,6 +1660,8 @@ interface-name argument.
 
 **Returns:** 0 on success, 1 if no matching DNS servers were found.
 
+**Dependencies:** awk and grep; reads /etc/resolv.conf.
+
 #### `lib::net::mac_address`
 
 ```text
@@ -1660,6 +1677,9 @@ Resolve the MAC address of an adapter.
 **Outputs:** The MAC address to stdout. An error to stderr on failure.
 
 **Returns:** 0 on success, 1 if no MAC address was found.
+
+**Dependencies:** uname and cat (Linux /sys/class/net) or macOS ifconfig and awk, plus default_adapter
+when no interface is given.
 
 #### `lib::net::network_prefix`
 
@@ -1679,6 +1699,9 @@ Resolve the network address (IPv4) or network prefix (IPv6) of an adapter.
 
 **Returns:** 0 on success, 1 on failure.
 
+**Dependencies:** Those of ip_address and subnet_mask for IPv4; uname, awk and head with Linux ip
+(iproute2) or macOS ifconfig for IPv6; default_adapter when no interface is given.
+
 #### `lib::net::network_prefix_cidr`
 
 ```text
@@ -1697,6 +1720,8 @@ Resolve the network prefix of an adapter in CIDR notation.
 
 **Returns:** 0 on success, 1 on failure.
 
+**Dependencies:** Same as lib::net::network_prefix.
+
 #### `lib::net::broadcast_address`
 
 ```text
@@ -1712,6 +1737,8 @@ Resolve the IPv4 broadcast address of an adapter.
 **Outputs:** The broadcast address to stdout. An error to stderr on failure.
 
 **Returns:** 0 on success, 1 on failure.
+
+**Dependencies:** Same as ip_address and subnet_mask.
 
 #### `lib::net::multicast_address`
 
@@ -1730,6 +1757,8 @@ Discovery as the IPv6 replacement for ARP.
 **Outputs:** The multicast address to stdout. An error to stderr on failure.
 
 **Returns:** 0 on success, 1 on failure.
+
+**Dependencies:** Same as lib::net::ip_address for IPv6.
 
 #### `lib::net::ipv4_validate`
 

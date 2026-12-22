@@ -17,6 +17,8 @@
 #   Progress/result via lib::log::*.
 # Returns:
 #   0 once the connection succeeds. Exits 1 if it never does.
+# Dependencies:
+#   Same as lib::net::tcp_wait.
 #######################################
 function lib::net::tcp_probe() {
   local host=${1} port=${2} label=${3:-"${1}:${2}"} tries=${4:-60} timeout=${5:-5}
@@ -48,6 +50,8 @@ function lib::net::tcp_probe() {
 #   Same as lib::net::tcp_probe.
 # Returns:
 #   Same as lib::net::tcp_probe.
+# Dependencies:
+#   trurl, plus the lib::net::tcp_wait dependencies.
 #######################################
 function lib::net::tcp_dsn_probe() {
   local dsn=${1} default_port=${2} label=${3:-} tries=${4:-60} timeout=${5:-5}
@@ -466,6 +470,8 @@ function lib::net::tcp_wait() {
 #   The interface name to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no default route/adapter was found.
+# Dependencies:
+#   uname, awk, sort and head; Linux ip (iproute2) or macOS route.
 #######################################
 function lib::net::default_adapter() {
   local iface
@@ -504,6 +510,9 @@ function lib::net::default_adapter() {
 #   The address to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no address of that family was found.
+# Dependencies:
+#   uname, awk, cut and head; Linux ip (iproute2) or macOS ipconfig
+#   and ifconfig, plus default_adapter when no interface is given.
 #######################################
 function lib::net::ip_address() {
   local family=${1:-ipv4} iface=${2:-} ip
@@ -545,6 +554,9 @@ function lib::net::ip_address() {
 #   The mask to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no IPv4 mask was found.
+# Dependencies:
+#   uname, awk, cut and head; Linux ip (iproute2) or macOS ifconfig,
+#   plus default_adapter when no interface is given.
 #######################################
 function lib::net::subnet_mask() {
   local iface=${1:-} cidr hex
@@ -584,6 +596,9 @@ function lib::net::subnet_mask() {
 #   The gateway address to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no gateway of that family was found.
+# Dependencies:
+#   uname, awk and head; Linux ip (iproute2) or macOS route, plus
+#   default_adapter when no interface is given.
 #######################################
 function lib::net::default_gateway() {
   local family=${1:-ipv4} iface=${2:-} flag=-4 gateway
@@ -625,6 +640,8 @@ function lib::net::default_gateway() {
 #   One server per line to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no matching DNS servers were found.
+# Dependencies:
+#   awk and grep; reads /etc/resolv.conf.
 #######################################
 function lib::net::dns_servers() {
   local family=${1:-} servers
@@ -653,6 +670,9 @@ function lib::net::dns_servers() {
 #   The MAC address to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no MAC address was found.
+# Dependencies:
+#   uname and cat (Linux /sys/class/net) or macOS ifconfig and awk, plus
+#   default_adapter when no interface is given.
 #######################################
 function lib::net::mac_address() {
   local iface=${1:-} mac
@@ -687,6 +707,10 @@ function lib::net::mac_address() {
 #   The network address to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 on failure.
+# Dependencies:
+#   Those of ip_address and subnet_mask for IPv4; uname, awk and head
+#   with Linux ip (iproute2) or macOS ifconfig for IPv6; default_adapter
+#   when no interface is given.
 #######################################
 function lib::net::network_prefix() {
   local family=${1:-ipv4} iface=${2:-} ip mask data address prefix_length expanded masked
@@ -721,6 +745,8 @@ function lib::net::network_prefix() {
 #   The CIDR-notation prefix to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 on failure.
+# Dependencies:
+#   Same as lib::net::network_prefix.
 #######################################
 function lib::net::network_prefix_cidr() {
   local family=${1:-ipv4} iface=${2:-} prefix mask cidr data prefix_length
@@ -753,6 +779,8 @@ function lib::net::network_prefix_cidr() {
 #   The broadcast address to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 on failure.
+# Dependencies:
+#   Same as ip_address and subnet_mask.
 #######################################
 function lib::net::broadcast_address() {
   local iface=${1:-} ip mask
@@ -779,6 +807,8 @@ function lib::net::broadcast_address() {
 #   The multicast address to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 on failure.
+# Dependencies:
+#   Same as lib::net::ip_address for IPv6.
 #######################################
 function lib::net::multicast_address() {
   local iface=${1:-} ip expanded multicast
@@ -900,6 +930,9 @@ function lib::net::port_validate() {
 #   "<address>/<prefix-length>" to stdout. An error to stderr on failure.
 # Returns:
 #   0 on success, 1 if no IPv6 address was found.
+# Dependencies:
+#   uname, awk and head; Linux ip (iproute2) or macOS ifconfig, plus
+#   default_adapter when no interface is given.
 #######################################
 function __libsh_net_ipv6_prefix_data() {
   local iface=${1:-} line address prefix_length
