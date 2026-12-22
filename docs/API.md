@@ -1561,7 +1561,7 @@ OpenBSD-compatible nc, adding -G on Darwin to bound connection establishment.
 **Returns:** 0 connected, 1 dependency/connection/sleep failure, 2 invalid arguments. Budget: attempts\*timeout +
 (attempts-1)\*interval, excluding DNS and overhead.
 
-**Globals:** BASH, PATH (read)
+**Globals:** `BASH`, PATH (read)
 
 **Dependencies:** sleep, plus either timeout and a Bash built with /dev/tcp support, or OpenBSD-compatible
 nc and uname. Checked only at invocation.
@@ -1578,7 +1578,7 @@ Resolve the interface name of the default network adapter, via the lowest-metric
 
 **Returns:** 0 on success, 1 if no default route/adapter was found.
 
-**Dependencies:** uname, awk, sort and head; Linux ip (iproute2) or macOS route.
+**Dependencies:** uname, `awk`, sort and head; Linux ip (iproute2) or macOS route.
 
 #### `lib::net::ip_address`
 
@@ -1599,7 +1599,7 @@ link-local; falls back to link-local if no routable address is assigned.
 
 **Returns:** 0 on success, 1 if no address of that family was found.
 
-**Dependencies:** uname, awk, cut and head; Linux ip (iproute2) or macOS ipconfig and ifconfig, plus
+**Dependencies:** uname, `awk`, cut and head; Linux ip (iproute2) or macOS ipconfig and ifconfig, plus
 default_adapter when no interface is given.
 
 #### `lib::net::subnet_mask`
@@ -1618,7 +1618,7 @@ Resolve the IPv4 subnet mask of an adapter, in dotted-decimal form.
 
 **Returns:** 0 on success, 1 if no IPv4 mask was found.
 
-**Dependencies:** uname, awk, cut and head; Linux ip (iproute2) or macOS ifconfig, plus default_adapter
+**Dependencies:** uname, `awk`, cut and head; Linux ip (iproute2) or macOS ifconfig, plus default_adapter
 when no interface is given.
 
 #### `lib::net::default_gateway`
@@ -1639,7 +1639,7 @@ Resolve the default gateway of an adapter.
 
 **Returns:** 0 on success, 1 if no gateway of that family was found.
 
-**Dependencies:** uname, awk and head; Linux ip (iproute2) or macOS route, plus default_adapter when no
+**Dependencies:** uname, `awk` and head; Linux ip (iproute2) or macOS route, plus default_adapter when no
 interface is given.
 
 #### `lib::net::dns_servers`
@@ -1660,7 +1660,7 @@ interface-name argument.
 
 **Returns:** 0 on success, 1 if no matching DNS servers were found.
 
-**Dependencies:** awk and grep; reads /etc/resolv.conf.
+**Dependencies:** `awk` and grep; reads /etc/resolv.conf.
 
 #### `lib::net::mac_address`
 
@@ -1678,7 +1678,7 @@ Resolve the MAC address of an adapter.
 
 **Returns:** 0 on success, 1 if no MAC address was found.
 
-**Dependencies:** uname and cat (Linux /sys/class/net) or macOS ifconfig and awk, plus default_adapter
+**Dependencies:** uname and cat (Linux /sys/class/net) or macOS ifconfig and `awk`, plus default_adapter
 when no interface is given.
 
 #### `lib::net::network_prefix`
@@ -1699,7 +1699,7 @@ Resolve the network address (IPv4) or network prefix (IPv6) of an adapter.
 
 **Returns:** 0 on success, 1 on failure.
 
-**Dependencies:** Those of ip_address and subnet_mask for IPv4; uname, awk and head with Linux ip
+**Dependencies:** Those of ip_address and subnet_mask for IPv4; uname, `awk` and head with Linux ip
 (iproute2) or macOS ifconfig for IPv6; default_adapter when no interface is given.
 
 #### `lib::net::network_prefix_cidr`
