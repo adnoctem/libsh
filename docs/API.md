@@ -1437,11 +1437,15 @@ fall back to it.
 
 `tcp_wait` defaults to 60 attempts, a five-second connect timeout and a
 one-second interval. Attempts/timeouts are positive decimal integers; interval
-may be zero, with a maximum of 999999999 for each. It uses OpenBSD-compatible
-`nc` (including macOS `-G`), `sleep` and `uname`. There is no sleep after success
-or the final attempt. DNS resolution and command overhead are outside the retry
-budget. `http_probe` requires `curl`, verifies TLS, and discards response bodies.
-Redirects are opt-in, capped at five and cannot downgrade HTTPS to HTTP.
+may be zero, with a maximum of 999999999 for each. Each attempt opens Bash's
+`/dev/tcp` in a child Bash bounded by coreutils' `timeout`, so it needs no
+netcat; host and port reach the child's constant script as positional arguments.
+Without `timeout`, as on stock macOS, it falls back to OpenBSD-compatible `nc`
+(including macOS `-G`) and `uname`. `sleep` is required either way. There is no
+sleep after success or the final attempt. DNS resolution and command overhead
+are outside the retry budget. `http_probe` requires `curl`, verifies TLS, and
+discards response bodies. Redirects are opt-in, capped at five and cannot
+downgrade HTTPS to HTTP.
 
 ```bash
 uri='https://example.org:8443/status?ready=1'
@@ -1533,7 +1537,9 @@ Extract a TCP endpoint from a restricted single-host database URI.
 lib::net::tcp_wait HOST PORT [--attempts N] [--timeout SECONDS] [--interval SECONDS] [--label LABEL]
 ```
 
-Wait for TCP acceptance, returning control to the caller on failure.
+Wait for TCP acceptance, returning control to the caller on failure. Each attempt opens Bash's /dev/tcp
+under coreutils' timeout. When timeout is unavailable, as on stock macOS, attempts fall back to
+OpenBSD-compatible nc, adding -G on Darwin to bound connection establishment.
 
 **Arguments:**
 
@@ -1547,6 +1553,11 @@ Wait for TCP acceptance, returning control to the caller on failure.
 
 **Returns:** 0 connected, 1 dependency/connection/sleep failure, 2 invalid arguments. Budget: attempts\*timeout +
 (attempts-1)\*interval, excluding DNS and overhead.
+
+**Globals:** BASH, PATH (read)
+
+**Dependencies:** sleep, plus either timeout and a Bash built with /dev/tcp support, or OpenBSD-compatible
+nc and uname. Checked only at invocation.
 
 #### `lib::net::default_adapter`
 

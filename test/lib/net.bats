@@ -188,7 +188,57 @@ install_fake_sleep() {
   chmod +x "$TEST_TMP/bin/sleep"
 }
 
-@test "tcp_wait counts attempts and sleeps exactly, returning on exhaustion" {
+#######################################
+# Install a timeout fixture that fails a configured number of attempts.
+# Each argument is logged on its own line so tests can check exact argv.
+# Globals:
+#   TEST_TMP (read)
+# Arguments:
+#   1 - Failed attempts before success (optional, default 0)
+# Outputs:
+#   Executable fixture on disk; command errors to stderr.
+# Returns:
+#   The chmod status.
+#######################################
+install_fake_timeout() {
+  local fail_times=${1:-0}
+
+  cat >"$TEST_TMP/bin/timeout" <<-FAKE
+		#!/usr/bin/env bash
+		printf '%s\n' "\$@" >>"$TEST_TMP/timeout-args.log"
+		count_file="$TEST_TMP/timeout-calls"
+		count=\$(cat "\$count_file" 2>/dev/null || echo 0)
+		count=\$((count + 1))
+		echo "\$count" >"\$count_file"
+		[[ \$count -gt $fail_times ]]
+	FAKE
+  chmod +x "$TEST_TMP/bin/timeout"
+}
+
+#######################################
+# Make 'command -v' report the named commands as missing.
+# Globals:
+#   HIDDEN_COMMANDS (written)
+# Arguments:
+#   1+ - Command names to hide
+# Outputs:
+#   None
+# Returns:
+#   0; defines a command shim in the calling test shell.
+#######################################
+hide_commands() {
+  HIDDEN_COMMANDS=" $* "
+  # shellcheck disable=SC2329 # availability fixture used by library code
+  command() {
+    if [[ $1 == -v && $# == 2 && $HIDDEN_COMMANDS == *" $2 "* ]]; then
+      return 1
+    fi
+    builtin command "$@"
+  }
+}
+
+@test "tcp_wait nc fallback counts attempts and sleeps exactly, returning on exhaustion" {
+  hide_commands timeout
   install_fake_nc 999
   install_fake_sleep
   if lib::net::tcp_wait db 5432 --attempts 3 --timeout 2 --interval 4; then return 1; fi
@@ -198,14 +248,16 @@ install_fake_sleep() {
   [[ $(head -1 "$TEST_TMP/nc-args.log") == '-z -w2 db 5432' ]]
 }
 
-@test "tcp_wait stops at delayed success and skips sleep for zero interval" {
+@test "tcp_wait nc fallback stops at delayed success and skips sleep for zero interval" {
+  hide_commands timeout
   install_fake_nc 2
   install_fake_sleep
   lib::net::tcp_wait ::1 05432 --attempts 5 --interval 0
   [[ $(cat "$TEST_TMP/nc-calls") == 3 && ! -e $TEST_TMP/sleep-calls ]]
 }
 
-@test "tcp_wait uses the macOS TCP connection timeout" {
+@test "tcp_wait nc fallback uses the macOS TCP connection timeout" {
+  hide_commands timeout
   install_fake_nc 0
   install_fake_sleep
   uname() { printf 'Darwin\n'; }
@@ -213,7 +265,8 @@ install_fake_sleep() {
   [[ $(cat "$TEST_TMP/nc-args.log") == '-z -w3 -G 3 db 5432' ]]
 }
 
-@test "tcp_wait immediate success and single failure never sleep" {
+@test "tcp_wait nc fallback immediate success and single failure never sleep" {
+  hide_commands timeout
   install_fake_nc 0
   install_fake_sleep
   lib::net::tcp_wait db 5432 --attempts 1
@@ -243,14 +296,73 @@ install_fake_sleep() {
   assert_failure 2
   run lib::net::tcp_wait db 5432 --interval 1 --interval 1
   assert_failure 2
-  [[ ! -e $TEST_TMP/nc-calls ]]
+  [[ ! -e $TEST_TMP/nc-calls && ! -e $TEST_TMP/timeout-calls ]]
   mkdir "$TEST_TMP/empty-path"
   PATH="$TEST_TMP/empty-path" run lib::net::tcp_wait db 5432
   assert_failure 1
 }
 
+@test "tcp_wait opens /dev/tcp under timeout with positional host and port" {
+  install_fake_nc 0
+  install_fake_timeout 0
+  install_fake_sleep
+  # shellcheck disable=SC2329 # must not be consulted on the /dev/tcp path
+  uname() { return 1; }
+  lib::net::tcp_wait db.example 5432 --timeout 3
+  # shellcheck disable=SC2016 # the expected script text is literal
+  local -a timeout_argv=(3 "$BASH" -c ': 3<>"/dev/tcp/$1/$2"' _ db.example 5432)
+  [[ $(cat "$TEST_TMP/timeout-args.log") == "$(printf '%s\n' "${timeout_argv[@]}")" ]]
+  [[ ! -e $TEST_TMP/nc-calls && ! -e $TEST_TMP/sleep-calls ]]
+}
+
+@test "tcp_wait /dev/tcp path keeps the retry budget, labels and output" {
+  install_fake_timeout 2
+  install_fake_sleep
+  run lib::net::tcp_wait ::1 5432 --attempts 5 --interval 2 --label database
+  assert_success
+  assert_output --partial 'Checking for an active database connection'
+  assert_output --partial 'Waiting for database (::1:5432) -- 4 attempts left'
+  assert_output --partial 'database connection established'
+  [[ $(cat "$TEST_TMP/timeout-calls") == 3 && $(cat "$TEST_TMP/sleep-calls") == $'2\n2' ]]
+
+  rm -f "$TEST_TMP/timeout-calls" "$TEST_TMP/sleep-calls"
+  install_fake_timeout 999
+  run lib::net::tcp_wait db 5432 --attempts 2 --interval 0
+  assert_failure 1
+  assert_output --partial 'TCP connection unavailable after 2 attempts.'
+  [[ $(cat "$TEST_TMP/timeout-calls") == 2 && ! -e $TEST_TMP/sleep-calls ]]
+}
+
+@test "tcp_wait selects its client from the available dependencies" {
+  local tool
+  mkdir "$TEST_TMP/deps"
+  for tool in bash sleep date cat; do
+    ln -s "$(builtin command -v "$tool")" "$TEST_TMP/deps/$tool"
+  done
+  install_fake_nc 0
+  install_fake_timeout 0
+
+  # timeout alone suffices: neither nc nor uname is needed.
+  cp "$TEST_TMP/bin/timeout" "$TEST_TMP/deps/timeout"
+  PATH="$TEST_TMP/deps" run lib::net::tcp_wait db 5432
+  assert_success
+  [[ $(cat "$TEST_TMP/timeout-calls") == 1 && ! -e $TEST_TMP/nc-calls ]]
+
+  # Without timeout, nc needs uname too.
+  rm "$TEST_TMP/deps/timeout"
+  cp "$TEST_TMP/bin/nc" "$TEST_TMP/deps/nc"
+  PATH="$TEST_TMP/deps" run lib::net::tcp_wait db 5432
+  assert_failure 1
+  assert_output --partial "requires 'sleep' and either 'timeout'"
+  [[ ! -e $TEST_TMP/nc-calls ]]
+  cp "$TEST_TMP/bin/uname" "$TEST_TMP/deps/uname"
+  PATH="$TEST_TMP/deps" run lib::net::tcp_wait db 5432
+  assert_success
+  [[ $(cat "$TEST_TMP/nc-args.log") == '-z -w5 db 5432' ]]
+}
+
 @test "tcp_wait stops on sleep failure and allows strict-mode cleanup" {
-  install_fake_nc 999
+  install_fake_timeout 999
   install_fake_sleep 1
   run bash -c '
 		set -euo pipefail
@@ -262,10 +374,11 @@ install_fake_sleep() {
 	' bash "$REPO_ROOT"
   assert_success
   assert_output --partial cleanup
-  [[ $(cat "$TEST_TMP/nc-calls") == 1 ]]
+  [[ $(cat "$TEST_TMP/timeout-calls") == 1 ]]
 }
 
-@test "tcp_wait returns before connecting if platform discovery fails" {
+@test "tcp_wait nc fallback returns before connecting if platform discovery fails" {
+  hide_commands timeout
   install_fake_nc 0
   install_fake_sleep
   uname() { return 1; }
@@ -275,19 +388,23 @@ install_fake_sleep() {
 
 @test "new parser and wait keep URI credentials out of diagnostics and helper argv" {
   install_fake_nc 0
+  install_fake_timeout 0
   install_fake_sleep
   local uri='postgres://syntheticUser:syntheticPassword@db:5432/app' host='' port=''
   lib::net::endpoint_from_uri uri host port >"$TEST_TMP/out" 2>"$TEST_TMP/err"
   lib::net::tcp_wait "$host" "$port" >>"$TEST_TMP/out" 2>>"$TEST_TMP/err"
+  hide_commands timeout
+  lib::net::tcp_wait "$host" "$port" >>"$TEST_TMP/out" 2>>"$TEST_TMP/err"
   uri='postgres://syntheticUser:syntheticPassword@db:bad/app'
   if lib::net::endpoint_from_uri uri host port >>"$TEST_TMP/out" 2>>"$TEST_TMP/err"; then return 1; fi
-  run grep -E 'syntheticUser|syntheticPassword|postgres://' "$TEST_TMP/out" "$TEST_TMP/err" "$TEST_TMP/nc-args.log"
+  run grep -E 'syntheticUser|syntheticPassword|postgres://' "$TEST_TMP/out" "$TEST_TMP/err" \
+    "$TEST_TMP/nc-args.log" "$TEST_TMP/timeout-args.log"
   assert_failure 1
 }
 
 # lib::net::tcp_probe
 @test "lib::net::tcp_probe succeeds immediately when the port is open" {
-  install_fake_nc 0
+  install_fake_timeout 0
 
   run lib::net::tcp_probe 127.0.0.1 1234
 
@@ -296,7 +413,7 @@ install_fake_sleep() {
 }
 
 @test "lib::net::tcp_probe retries until the port opens" {
-  install_fake_nc 2
+  install_fake_timeout 2
 
   run lib::net::tcp_probe 127.0.0.1 1234 "" 5 1
 
@@ -305,7 +422,7 @@ install_fake_sleep() {
 }
 
 @test "lib::net::tcp_probe exits 1 after exhausting its retry budget" {
-  install_fake_nc 999
+  install_fake_timeout 999
 
   run lib::net::tcp_probe 127.0.0.1 1234 "" 2 1
 
@@ -314,7 +431,7 @@ install_fake_sleep() {
 }
 
 @test "lib::net::tcp_probe uses the given label in output" {
-  install_fake_nc 0
+  install_fake_timeout 0
 
   run lib::net::tcp_probe 127.0.0.1 1234 "database"
 
@@ -333,33 +450,33 @@ install_fake_sleep() {
 # tcp_dsn_probe's default label is just the parsed host (see
 # lib::net::tcp_probe's own default label, which never kicks in since
 # tcp_dsn_probe always passes one explicitly) -- the port isn't visible in
-# that message, so these assert the port trurl resolved via the fake nc's
-# argument log instead.
+# that message, so these assert the port trurl resolved via the fake
+# timeout's argument log instead.
 @test "lib::net::tcp_dsn_probe parses host and port with trurl" {
   install_fake_trurl "127.0.0.1" "3306"
-  install_fake_nc 0
+  install_fake_timeout 0
 
   run lib::net::tcp_dsn_probe "mysql://user:pass@127.0.0.1:3306/db" 5432
 
   assert_success
   assert_output --partial "127.0.0.1 connection established"
-  assert_equal "$(cat "$TEST_TMP/nc-args.log")" "-z -w5 127.0.0.1 3306"
+  assert_equal "$(tail -n 3 "$TEST_TMP/timeout-args.log")" $'_\n127.0.0.1\n3306'
 }
 
 @test "lib::net::tcp_dsn_probe falls back to the default port" {
   install_fake_trurl "127.0.0.1" ""
-  install_fake_nc 0
+  install_fake_timeout 0
 
   run lib::net::tcp_dsn_probe "mysql://127.0.0.1/db" 3306
 
   assert_success
   assert_output --partial "127.0.0.1 connection established"
-  assert_equal "$(cat "$TEST_TMP/nc-args.log")" "-z -w5 127.0.0.1 3306"
+  assert_equal "$(tail -n 3 "$TEST_TMP/timeout-args.log")" $'_\n127.0.0.1\n3306'
 }
 
 @test "lib::net::tcp_dsn_probe uses the host as the default label" {
   install_fake_trurl "db.internal" "5432"
-  install_fake_nc 0
+  install_fake_timeout 0
 
   run lib::net::tcp_dsn_probe "postgres://db.internal:5432/app" 5432
 

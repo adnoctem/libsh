@@ -294,9 +294,45 @@ function lib::net::endpoint_from_uri() {
 }
 
 #######################################
-# Wait for TCP acceptance, returning control to the caller on failure.
+# Make one bounded TCP connection attempt. With no netcat flags, a child
+# Bash opens /dev/tcp under coreutils' timeout; host and port reach its
+# constant script as positional arguments, never as command text.
+# BASH_ENV is cleared so the child runs no caller startup file.
 # Globals:
-#   None
+#   BASH (read)
+# Arguments:
+#   1 - Host (validated)
+#   2 - Port (validated)
+#   3 - Attempt timeout in seconds
+#   4+ - netcat flags; selects the nc fallback when present
+# Outputs:
+#   None; client output and diagnostics are discarded.
+# Returns:
+#   0 connected, nonzero on refusal, timeout or client failure.
+#######################################
+function __libsh_net_tcp_attempt() {
+  local __libsh_attempt_host=$1 __libsh_attempt_port=$2 __libsh_attempt_timeout=$3
+
+  shift 3
+  if [[ $# -gt 0 ]]; then
+    nc "$@" "$__libsh_attempt_host" "$__libsh_attempt_port" >/dev/null 2>&1
+    return
+  fi
+
+  # The single quotes are intentional: the child shell expands $1 and $2.
+  # shellcheck disable=SC2016
+  BASH_ENV='' timeout "$__libsh_attempt_timeout" "${BASH:-bash}" -c \
+    ': 3<>"/dev/tcp/$1/$2"' _ "$__libsh_attempt_host" "$__libsh_attempt_port" \
+    </dev/null >/dev/null 2>&1
+}
+
+#######################################
+# Wait for TCP acceptance, returning control to the caller on failure.
+# Each attempt opens Bash's /dev/tcp under coreutils' timeout. When timeout
+# is unavailable, as on stock macOS, attempts fall back to OpenBSD-compatible
+# nc, adding -G on Darwin to bound connection establishment.
+# Globals:
+#   BASH, PATH (read)
 # Arguments:
 #   1 - Host
 #   2 - Port
@@ -309,6 +345,9 @@ function lib::net::endpoint_from_uri() {
 #   0 connected, 1 dependency/connection/sleep failure, 2 invalid arguments.
 #   Budget: attempts*timeout + (attempts-1)*interval, excluding DNS and
 #   overhead.
+# Dependencies:
+#   sleep, plus either timeout and a Bash built with /dev/tcp support, or
+#   OpenBSD-compatible nc and uname. Checked only at invocation.
 #######################################
 function lib::net::tcp_wait() {
   [[ $# -ge 2 ]] || {
@@ -318,7 +357,8 @@ function lib::net::tcp_wait() {
   local __libsh_wait_host=$1 __libsh_wait_port __libsh_wait_label="${1}:${2}"
   local __libsh_wait_attempts=60 __libsh_wait_timeout=5 __libsh_wait_interval=1
   local __libsh_wait_seen=' ' __libsh_wait_attempt=1 __libsh_wait_platform
-  local -a __libsh_wait_nc_flags
+  local __libsh_wait_client=timeout
+  local -a __libsh_wait_nc_flags=()
 
   __libsh_net_endpoint_host "$1" || {
     lib::log::print_error 'Invalid TCP host.'
@@ -356,26 +396,35 @@ function lib::net::tcp_wait() {
     return 2
   fi
 
-  if ! command -v nc >/dev/null 2>&1 || ! command -v sleep >/dev/null 2>&1 || ! command -v uname >/dev/null 2>&1; then
-    lib::log::print_error "TCP waiting requires OpenBSD-compatible 'nc', 'sleep', and 'uname'."
+  # Prefer /dev/tcp under timeout; nc remains the fallback without timeout.
+  if ! command -v timeout >/dev/null 2>&1; then
+    __libsh_wait_client=nc
+    command -v nc >/dev/null 2>&1 || __libsh_wait_client=''
+    command -v uname >/dev/null 2>&1 || __libsh_wait_client=''
+  fi
+  if [[ -z $__libsh_wait_client ]] || ! command -v sleep >/dev/null 2>&1; then
+    lib::log::print_error "TCP waiting requires 'sleep' and either 'timeout' or OpenBSD-compatible 'nc' with 'uname'."
     return 1
   fi
 
-  __libsh_wait_nc_flags=(-z "-w$__libsh_wait_timeout")
-  # Apple's -w is the idle timeout; -G bounds TCP connection establishment.
-  __libsh_wait_platform=$(uname -s 2>/dev/null) || {
-    lib::log::print_error 'Could not determine the TCP client platform.'
-    return 1
-  }
+  if [[ $__libsh_wait_client == nc ]]; then
+    __libsh_wait_nc_flags=(-z "-w$__libsh_wait_timeout")
+    # Apple's -w is the idle timeout; -G bounds TCP connection establishment.
+    __libsh_wait_platform=$(uname -s 2>/dev/null) || {
+      lib::log::print_error 'Could not determine the TCP client platform.'
+      return 1
+    }
 
-  if [[ $__libsh_wait_platform == Darwin ]]; then
-    __libsh_wait_nc_flags+=(-G "$__libsh_wait_timeout")
+    if [[ $__libsh_wait_platform == Darwin ]]; then
+      __libsh_wait_nc_flags+=(-G "$__libsh_wait_timeout")
+    fi
   fi
 
   lib::log::print_info "Checking for an active ${__libsh_wait_label} connection"
 
   while :; do
-    if nc "${__libsh_wait_nc_flags[@]}" "$__libsh_wait_host" "$__libsh_wait_port" >/dev/null 2>&1; then
+    if __libsh_net_tcp_attempt "$__libsh_wait_host" "$__libsh_wait_port" \
+      "$__libsh_wait_timeout" ${__libsh_wait_nc_flags[@]+"${__libsh_wait_nc_flags[@]}"}; then
       lib::log::print_success "${__libsh_wait_label} connection established"
       return 0
     fi
