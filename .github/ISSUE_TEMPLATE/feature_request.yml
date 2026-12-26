@@ -1,0 +1,25 @@
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+name: 🚀 Feature request
+description: Suggest an idea for this project
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project's scope, including what is explicitly out of scope, is described in
+        `docs/ARCHITECTURE.md`. Please check it first - a request for something listed as out of scope
+        needs an argument for changing the scope rather than a restatement of the request.
+  - type: textarea
+    attributes:
+      label: What problem does this solve?
+      description: The situation you are in, rather than the implementation you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What solution would you suggest?
+  - type: textarea
+    attributes:
+      label: What alternatives have you considered?

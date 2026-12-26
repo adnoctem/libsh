@@ -1,10 +1,10 @@
-# AGENTS.md
+# AGENTS.md - `libsh`
 
 Agent guidance for `libsh`. This file lives in `docs/` and is symlinked as
 `AGENTS.md` at the repository root so it is loaded automatically. Human-facing
 sources of truth: [`CONTRIBUTING.md`](CONTRIBUTING.md) (workflow, commit
 format), [`NOMENCLATURE.md`](NOMENCLATURE.md) (naming rules),
-[`API.md`](API.md) (documented public APIs), [`TODO.md`](TODO.md) (known gaps),
+[`USAGE.md`](USAGE.md) (consumer examples), [`API.md`](API.md) (documented public APIs), [`TODO.md`](TODO.md) (known gaps),
 [`ARCHITECTURE.md`](ARCHITECTURE.md) (component boundaries), [`SECURITY.md`](SECURITY.md)
 (private vulnerability reporting), and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) (participation).
 
@@ -26,6 +26,7 @@ A Bash 4.0+ (MIT) library with core, optional extensions, and executable bundles
 
 Run `make init` first (checks out BATS submodules).
 
+- `pre-commit run --all-files` — run before committing and repeat after any automatic edits
 - `make lint` — shellcheck, shfmt `--diff`, markdownlint, actionlint, gitleaks (authoritative)
 - `make format` — rewrite Bash sources in place with shfmt (2-space indent; settings in `.editorconfig`)
 - `make test` — all BATS tests; `make test WHAT=lib`, `WHAT=extensions`, or `WHAT=bin` for one directory

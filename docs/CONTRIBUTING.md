@@ -141,8 +141,9 @@ The repository ships a pre-configured [`.pre-commit-config.yaml`](../.pre-commit
 pre-commit install
 ```
 
-The hooks vendor their own tool binaries, so they work without a local `make init`. They are deliberately a **fast
-subset** of `make lint` — treat `make lint` as authoritative before opening a pull request.
+Install Bun for the Prettier hook. Run `pre-commit run --all-files` before committing and repeat after
+automatic edits until clean. Also run `make lint` for the full Bash source list, including BATS and
+standalone executables, and the working-tree secret scan.
 
 ### Running Tests
 
@@ -266,8 +267,7 @@ Use the summary field to provide a succinct description of the change:
 
 Just as in the summary, use the imperative, present tense: "fix" not "fixed" nor "fixes".
 
-Explain the motivation for the change in the commit message body. This commit message should explain _why_ you are
-making the change.
+Open the body with objective bullet points and close with a paragraph explaining the motivation. Wrap lines at 72 columns.
 You can include a comparison of the previous behavior with the new behavior in order to illustrate the impact of the
 change.
 
@@ -316,8 +316,9 @@ The content of the commit message body should contain:
 
 1. Fork this repository, develop, and test your changes
 2. Run `make format`, `make lint`, and `make test` to ensure your changes pass all checks
-3. Add your GitHub username to the [`AUTHORS`](../.github/AUTHORS) and [`CODEOWNERS`](../.github/CODEOWNERS) files
-4. Submit a pull request
+3. Add your GitHub username to [`AUTHORS`](../.github/AUTHORS)
+4. Run `pre-commit run --all-files` and review any automatic edits
+5. Submit a pull request
 
 _**NOTE**_: In order to make testing and merging of PRs easier, please submit changes to unrelated areas of the
 repository in separate PRs.

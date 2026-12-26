@@ -1,4 +1,5 @@
-rules:
-#   template-injection:
-#     ignore:
-#       - release.yaml
+# Findings that only apply to a specific line are suppressed inline via
+# `# zizmor: ignore[rule]` comments at the exact span, with a justification
+# comment above. Nothing needs a blanket per-file ignore, and one would also
+# hide the next real finding in that file.
+rules: {}
