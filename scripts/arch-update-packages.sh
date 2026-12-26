@@ -193,7 +193,7 @@ function arch_update_packages::exec() {
 # Returns:
 #   0 on success, 1 on a usage or confirmation error.
 #######################################
-function main() {
+function arch_update::main() {
   local arg skip_aur assume_yes dry_run pending count kernel=""
 
   # --check-prerequisites answers on its own, before the parser can reject
@@ -253,7 +253,4 @@ function main() {
   fi
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+arch_update::main "$@"

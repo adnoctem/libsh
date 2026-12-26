@@ -145,7 +145,7 @@ function ubuntu_list_packages::exec() {
 # Returns:
 #   0 on success, 1 on a usage error.
 #######################################
-function main() {
+function ubuntu_list::main() {
   local arg filename all with_versions count
 
   # --check-prerequisites answers on its own, before the parser can reject
@@ -177,7 +177,4 @@ function main() {
   lib::log::print_notice "Install them elsewhere with: ./scripts/ubuntu-install-packages.sh --file $filename"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+ubuntu_list::main "$@"

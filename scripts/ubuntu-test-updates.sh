@@ -95,7 +95,7 @@ function ubuntu_test_updates::prerequisites() {
 #   0 when nothing --fail-on names is outstanding, 1 when something is,
 #   2 on a usage error.
 #######################################
-function main() {
+function ubuntu_test::main() {
   local arg fail_on max_list_age simulation age reboot="" summary
   local total=0 security=0
 
@@ -180,7 +180,4 @@ function main() {
   return 0
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+ubuntu_test::main "$@"

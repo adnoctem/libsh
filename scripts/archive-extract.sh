@@ -170,7 +170,7 @@ function archive_extract::exec() {
 # Returns:
 #   0 on success, 1 on a usage, archive or confirmation error.
 #######################################
-function main() {
+function archive_extract::main() {
   local arg destination strip dry_run assume_yes file
   local -a archives valid_archives=()
 
@@ -243,7 +243,4 @@ function main() {
   done
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+archive_extract::main "$@"

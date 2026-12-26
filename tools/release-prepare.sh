@@ -212,7 +212,7 @@ function release_prepare::write_checksums() {
 # Returns:
 #   0 on success, 1 on a usage or version error.
 #######################################
-function main() {
+function release_prepare::main() {
   local arg version dry_run
 
   # --check-prerequisites answers on its own, before the parser can reject
@@ -243,7 +243,4 @@ function main() {
   lib::log::print_success "Release prepare complete for version $version."
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+release_prepare::main "$@"

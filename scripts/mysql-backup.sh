@@ -169,7 +169,7 @@ function mysql_backup::exec() {
 # Returns:
 #   0 on success, 1 on a usage or credential error.
 #######################################
-function main() {
+function mysql_backup::main() {
   local arg password password_file host port user dry_run destination curdate db_name file
   local -a db_names
 
@@ -243,7 +243,4 @@ function main() {
   done
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+mysql_backup::main "$@"

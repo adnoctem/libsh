@@ -46,13 +46,13 @@ Run `make init` first (checks out BATS submodules).
   Executable scripts in `scripts/`, `tools/`, and `bin/`, and test helpers, may omit `function`.
 - No `local -n` namerefs (must run on Bash 4.0–4.2); associative arrays are fine.
 - `scripts/` names: `<domain>-<verb>[-<object>].sh` with an approved verb from
-  NOMENCLATURE.md. Function namespace derives from the filename
-  (`archive-create.sh` → `archive_create::`, entry point `main`).
+  NOMENCLATURE.md. Helper namespaces use the full filename stem with underscores.
+  Scripts and tools end with `<domain>_<verb>::main "$@"` (omit the object).
 - Scripts parse args via `lib::opt::parse`: define `OPTS`, `declare -A OPTS_HELP`,
   `declare -A OPTS_VALUES` first; spec format is
   `"<short>,<long>:<key>:<0|1>:<required|optional>"`. Provide `--help`,
   `--check-prerequisites`, `--dry-run` for state changes, and gate destructive
-  actions with `ext::ui::confirm`. After parsing, return from `main` if `${OPTS_VALUES[help]:-}` is `1`;
+  actions with `ext::ui::confirm`. After parsing, return from `<domain>_<verb>::main` if `${OPTS_VALUES[help]:-}` is `1`;
   help returns to the caller. Library functions declare all three parser arrays locally.
 - Scripts resolve `LIBSH_DIR` (nonempty wins) with a checkout `../lib` fallback,
   fail if the library is missing, and `cd -P` once before sourcing. Never invoke

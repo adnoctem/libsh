@@ -199,7 +199,7 @@ function ubuntu_update_mirrors::exec() {
 # Returns:
 #   0 on success, 1 on a usage, sources-file or confirmation error.
 #######################################
-function main() {
+function ubuntu_update::main() {
   local arg country mirror filename dry_run assume_yes
 
   # --check-prerequisites answers on its own, before the parser can reject
@@ -257,7 +257,4 @@ function main() {
   ubuntu_update_mirrors::exec "$filename" "$mirror" "$dry_run" "$assume_yes"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+ubuntu_update::main "$@"

@@ -207,7 +207,7 @@ function archive_create::exec() {
 # Returns:
 #   0 on success, 1 on a usage or source error.
 #######################################
-function main() {
+function archive_create::main() {
   local arg name destination compression exclude dry_run source resolved
   local -a raw_sources sources=()
 
@@ -270,7 +270,4 @@ function main() {
   archive_create::exec "$name" "$destination" "$compression" "$exclude" "$dry_run" "${sources[@]}"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+archive_create::main "$@"

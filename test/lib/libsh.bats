@@ -325,3 +325,15 @@ HEADER
   run diff -u "$source_names" "$documented_names"
   assert_success
 }
+
+@test "scripts and tools end with a domain and verb entry point and return on help" {
+  local file domain verb entry
+  for file in "$REPO_ROOT"/{scripts,tools}/*.sh; do
+    IFS=- read -r domain verb _ <<<"$(basename "$file" .sh)"
+    entry="${domain}_${verb}::main"
+    assert_equal "$(tail -n 1 "$file")" "$entry \"\$@\""
+    run env LIBSH_DIR="$REPO_ROOT/lib" bash "$file" --help
+    assert_success
+    assert_output --partial '--help'
+  done
+}
