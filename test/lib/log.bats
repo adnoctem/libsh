@@ -290,6 +290,8 @@ unset NO_COLOR
 for intent in info success notice debug warn error; do
   "lib::log::print_$intent" message
 done
+TERM=xterm-256color lib::log::print_debug contrast
+lib::log::plain 'Follow these instructions'
 NO_COLOR=1 lib::log::print_success no-color
 TERM=dumb lib::log::print_warn dumb
 lib::log::print_error redirected 2>"$LIBSH_LOG_TEST_OUTPUT"
@@ -307,14 +309,16 @@ DRIVER
   local intent color
   for intent in info success notice debug warn error; do
     case $intent in
-      info) color=37 ;;
+      info) color=36 ;;
       success) color=32 ;;
       notice | warn) color=33 ;;
-      debug) color=36 ;;
+      debug) color=90 ;;
       error) color=31 ;;
     esac
     assert_output --partial "$(printf '[2026-09-13T12:30:00Z] \033[1;%sm%s\033[0m: message' "$color" "${intent^^}")"
   done
+  assert_output --partial "$(printf '\033[1;38;5;243mDEBUG\033[0m: contrast')"
+  assert_output --partial $'\nFollow these instructions'
   assert_output --partial '[2026-09-13T12:30:00Z] SUCCESS: no-color'
   assert_output --partial '[2026-09-13T12:30:00Z] WARN: dumb'
   assert_equal "$(cat "$LIBSH_LOG_TEST_OUTPUT")" $'[2026-09-13T12:30:00Z] ERROR: redirected\n[2026-09-13T12:30:00Z] INFO: redirected'

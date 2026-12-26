@@ -123,7 +123,7 @@ function __libsh_log_write() {
 #   date, through lib::os::date.
 #######################################
 function lib::log::print_info() {
-  __libsh_log_print INFO 37 1 ${1+"$@"}
+  __libsh_log_print INFO 36 1 ${1+"$@"}
 }
 
 #######################################
@@ -178,7 +178,12 @@ function lib::log::print_debug() {
   # shellcheck disable=SC2119 # predicate intentionally receives no arguments
   lib::log::debug_enabled || return 0
 
-  __libsh_log_print DEBUG 36 2 ${1+"$@"}
+  # Palette entry 243 (#767676) contrasts with both white and black.
+  local gray=90
+  if [[ ${TERM:-} == *256color* ]]; then
+    gray='38;5;243'
+  fi
+  __libsh_log_print DEBUG "$gray" 2 ${1+"$@"}
 }
 
 #######################################

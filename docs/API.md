@@ -1056,15 +1056,17 @@ accepted, not a printf format or a list of words.
 
 | Intent  | Color  | `print_*` destination |
 | ------- | ------ | --------------------- |
-| INFO    | White  | stdout                |
+| INFO    | Cyan   | stdout                |
 | SUCCESS | Green  | stdout                |
 | NOTICE  | Yellow | stdout                |
-| DEBUG   | Cyan   | stderr, when enabled  |
+| DEBUG   | Gray   | stderr, when enabled  |
 | WARN    | Yellow | stderr                |
 | ERROR   | Red    | stderr                |
 
 Use info for progress, success for a completed successful outcome, notice for
 significant normal events, warn for recoverable concerns, and error for failures.
+Use `plain` for instructions in the terminal’s own foreground color.
+DEBUG uses gray 243 on `*256color*` terminals and ANSI bright black (90) elsewhere.
 Only the label is colored, and only when the destination is a terminal, `TERM`
 is not `dumb`, and `NO_COLOR` is unset or empty. Redirected intent output and
 `write_*` files receive no added ANSI codes. Applications emitting machine-readable
