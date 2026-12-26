@@ -2911,11 +2911,12 @@ without requiring a build or creating files.
 **Outputs:** Progress on stdout. Replaces `CHECKSUMS_SHA256.txt` only after
 hashing all top-level `*.tar.gz` files, including hidden files, in C locale
 order. Entries use relative names for verification from the same directory.
-Matching directories, symlinks and special files are refused.
+Matching directories, symlinks and special files are refused. Each new or
+replacement manifest uses mode `0666` filtered by the caller's umask.
 
 **Returns:** 0 written or previewed, 1 missing directory, empty selection or operational failure, 2 invalid arguments.
 
-**Dependencies:** `sha256sum` or `shasum -a 256`, `mktemp`, `mv` and `rm`.
+**Dependencies:** `sha256sum` or `shasum -a 256`, `mktemp`, `mv`, `rm` and `rmdir`.
 
 ### secret extension
 

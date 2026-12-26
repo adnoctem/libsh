@@ -120,7 +120,7 @@ function ext::release::write_version() {
 # Returns:
 #   0 written or previewed, 1 missing archives or I/O failure, 2 bad arguments.
 # Dependencies:
-#   sha256sum or shasum, mktemp, mv and rm.
+#   sha256sum or shasum, mktemp, mv, rm and rmdir.
 #######################################
 function ext::release::write_checksums() {
   if [[ -z ${1:-} || $# -gt 2 || ($# == 2 && $2 != --dry-run) ]]; then
@@ -159,10 +159,12 @@ function ext::release::write_checksums() {
       checksum=(shasum -a 256)
     fi
     [[ ! -d $manifest ]] || return 1
-    temporary=$(mktemp "./.$manifest.XXXXXXXX") || return 1
-    trap 'rm -f -- "$temporary"' EXIT
-    "${checksum[@]}" -- "${archives[@]}" >"$temporary" || return 1
-    mv -f -- "$temporary" "$manifest" || return 1
+    # Stage beside the target for atomic rename. Creating the file via
+    # redirection inside a private directory honors the caller's umask.
+    temporary=$(umask 077 && mktemp -d "./.$manifest.XXXXXXXX") || return 1
+    trap 'rm -f -- "$temporary/$manifest"; rmdir -- "$temporary"' EXIT
+    "${checksum[@]}" -- "${archives[@]}" >"$temporary/$manifest" || return 1
+    mv -f -- "$temporary/$manifest" "$manifest" || return 1
   ) || {
     lib::log::print_error "Could not write $directory/$manifest."
     return 1

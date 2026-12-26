@@ -102,6 +102,23 @@ setup() {
   fi
 }
 
+@test "write_checksums applies the caller's umask on creation and replacement" {
+  touch test.tar.gz
+  local mask expected
+  local -a mode=(stat -c %a)
+  if [[ $(uname -s) == Darwin ]]; then
+    mode=(stat -f %Lp)
+  fi
+
+  for mask in 0022 0002 0027 0077 0222; do
+    umask "$mask"
+    ext::release::write_checksums .
+    printf -v expected '%o' "$((0666 & ~mask))"
+    assert_equal "$("${mode[@]}" CHECKSUMS_SHA256.txt)" "$expected"
+    assert_equal "$(umask)" "$mask"
+  done
+}
+
 @test "write_checksums previews before a build and refuses empty or missing output" {
   ext::release::write_checksums missing --dry-run
   [[ ! -e missing ]]

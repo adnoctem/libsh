@@ -57,7 +57,7 @@ declare -A OPTS_VALUES=()
 #######################################
 function release_prepare::prerequisites() {
   local prerequisite
-  local prerequisites=(sed grep make tar mktemp mv rm stat readlink cp chmod cmp tr cat tail head uname)
+  local prerequisites=(sed grep make tar mktemp mv rm rmdir stat readlink cp chmod cmp tr cat tail head uname)
   if lib::os::is_executable sha256sum; then
     prerequisites+=(sha256sum)
   else
