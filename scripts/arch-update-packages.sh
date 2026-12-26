@@ -226,13 +226,13 @@ function arch_update::main() {
   else
     count=$(printf '%s\n' "$pending" | wc -l)
     lib::log::print_notice "$count package(s) pending:"
-    printf '%s\n' "$pending" | head -n 20
+    head -n 20 <<<"$pending"
 
     if [[ $count -gt 20 ]]; then
       lib::log::print_notice "  ... and $((count - 20)) more."
     fi
 
-    if printf '%s\n' "$pending" | grep -qE "$KERNEL_PACKAGES"; then
+    if grep -qE "$KERNEL_PACKAGES" <<<"$pending"; then
       kernel="1"
     fi
   fi

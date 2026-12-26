@@ -337,3 +337,16 @@ HEADER
     assert_output --partial '--help'
   done
 }
+
+@test "Arch update preview survives a pending list larger than a pipe buffer" {
+  cat >"$BATS_TEST_TMPDIR/checkupdates" <<'STUB'
+#!/usr/bin/env bash
+awk 'BEGIN { for (i = 0; i < 20000; i++) print "linux 1 -> 2" }'
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/checkupdates"
+  run env LIBSH_DIR="$REPO_ROOT/lib" PATH="$BATS_TEST_TMPDIR:$PATH" \
+    bash "$REPO_ROOT/scripts/arch-update-packages.sh" --skip-aur --dry-run
+  assert_success
+  assert_output --partial '19980 more'
+  assert_output --partial '[dry-run] pacman -Syu'
+}
