@@ -4,7 +4,7 @@ set -euo pipefail
 cd /src
 mkdir -p /tmp/libsh-assets /tmp/libsh-download
 tar -czf /tmp/libsh-assets/libsh-lib-0.0.0-test.tar.gz lib
-for addon in secret apk dnf py; do
+for addon in secret apk dnf py release; do
   tar -czf "/tmp/libsh-assets/libsh-ext-$addon-0.0.0-test.tar.gz" "extensions/lib$addon.sh"
 done
 (
@@ -27,4 +27,4 @@ CURL
 chmod +x /tmp/libsh-download/curl
 umask 077
 PATH="/tmp/libsh-download:$PATH" LIBSH_VERSION=0.0.0-test \
-  LIBSH_NO_MODIFY_PROFILE=1 LIBSH_INSTALL_DIR=/usr/local/lib/libsh bash bin/install --extensions secret,apk,dnf,py
+  LIBSH_NO_MODIFY_PROFILE=1 LIBSH_INSTALL_DIR=/usr/local/lib/libsh bash bin/install --extensions secret,apk,dnf,py,release

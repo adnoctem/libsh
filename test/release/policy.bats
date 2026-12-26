@@ -59,3 +59,29 @@ setup() {
 	' "$REPO_ROOT"
   assert_success
 }
+
+@test "release preparation previews a clean build and verifies real artifacts in isolation" {
+  cd "$BATS_TEST_TMPDIR"
+  cp -R "$REPO_ROOT"/{tools,lib,extensions} .
+  cat >Makefile <<'MAKE'
+VERSION := 0.1.0
+clean:
+	@echo clean
+build:
+	@mkdir dist
+	@printf '%s' "$(VERSION)" >dist/fixture.tar.gz
+MAKE
+  run bash tools/release-prepare.sh --version 0.0.9 --dry-run
+  assert_success
+  assert_output --partial 'CHECKSUMS_SHA256.txt'
+  [[ ! -e dist && $(head -1 Makefile) == 'VERSION := 0.1.0' ]]
+
+  run bash tools/release-prepare.sh --version 0.2.0
+  assert_success
+  assert_equal "$(cat dist/fixture.tar.gz)" 0.2.0
+  grep -q '  fixture.tar.gz$' dist/CHECKSUMS_SHA256.txt
+
+  run bash tools/release-prepare.sh --version 0.2.1
+  assert_failure
+  refute_output --partial 'Release prepare complete'
+}

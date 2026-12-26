@@ -466,6 +466,7 @@ edit it by hand.
 A green [`testing.yaml`](../.github/workflows/testing.yaml) run on `main` dispatches
 [`release.yaml`](../.github/workflows/release.yaml), which runs semantic-release. Its `prepareCmd`
 ([`tools/release-prepare.sh`](../tools/release-prepare.sh)) syncs the `Makefile`'s `VERSION` to the resolved next
-version, rebuilds `dist/` via `make build`, and writes `dist/CHECKSUMS_SHA256.txt`, before semantic-release tags the
+version using the checkout’s `release` extension with `--allow-zero-minor` (including `0.0.x`),
+rebuilds `dist/` via `make clean build`, and writes `dist/CHECKSUMS_SHA256.txt`, before semantic-release tags the
 release, publishes those archives as GitHub release assets, and commits the updated `Makefile` and `CHANGELOG.md`
 back to `main`.

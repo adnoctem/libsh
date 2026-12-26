@@ -53,7 +53,7 @@ Core modules may call each other after loading. Individual module files are not 
 ## Extensions and Consumers
 
 A default installation contains core only. Extensions add optional domain functionality, such as package-manager,
-Git, Python, secrets, shell-history or interactive-UI helpers. Each addon is installed separately and loaded explicitly:
+Git, Python, release preparation, secrets, shell-history or interactive-UI helpers. Each addon is installed separately and loaded explicitly:
 
 ```bash
 source "$LIBSH_DIR/lib.sh"
