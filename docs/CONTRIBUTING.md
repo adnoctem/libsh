@@ -464,10 +464,14 @@ The `VERSION` variable in the [`Makefile`](../Makefile) (read by [`make version`
 recently released version between releases. It is written back automatically as part of the release commit — do not
 edit it by hand.
 
-A green [`testing.yaml`](../.github/workflows/testing.yaml) run on `main` dispatches
-[`release.yaml`](../.github/workflows/release.yaml), which runs semantic-release. Its `prepareCmd`
+After lint, all platforms and the container pass on a push to `main` or `next`,
+[`testing.yaml`](../.github/workflows/testing.yaml) automatically dispatches
+[`release.yaml`](../.github/workflows/release.yaml) with the tested SHA on that branch.
+Release checks it against both the checkout and live branch head before running semantic-release.
+Its `prepareCmd`
 ([`tools/release-prepare.sh`](../tools/release-prepare.sh)) syncs the `Makefile`'s `VERSION` to the resolved next
 version using the checkout’s `release` extension with `--allow-zero-minor` (including `0.0.x`),
 rebuilds `dist/` via `make clean build`, and writes `dist/CHECKSUMS_SHA256.txt`, before semantic-release tags the
 release, publishes those archives as GitHub release assets, and commits the updated `Makefile` and `CHANGELOG.md`
-back to `main`.
+back to that branch. The workflow retains prepared files for 14 days even on failure.
+Recover missing assets from those files to avoid rebuilding a published version.

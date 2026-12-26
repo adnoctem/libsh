@@ -15,15 +15,15 @@ defaults:
 
 concurrency:
   group: "${{ github.workflow }}@${{ github.event.pull_request.head.label || github.head_ref || github.ref }}"
+  cancel-in-progress: true
 
 jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
-    continue-on-error: true
+    timeout-minutes: 15
     permissions:
       contents: read
-      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,12 +41,12 @@ jobs:
     name: Test
     needs: [lint]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04, ubuntu-22.04, macos-latest]
     permissions:
       contents: read
-      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,7 +68,7 @@ jobs:
           make init
 
       - name: Set up BATS
-        uses: bats-core/bats-action@77d6fb60505b4d0d1d73e48bd035b55074bbfb43 # 4.0.0
+        uses: bats-core/bats-action@77d6fb60505b4d0d1d73e48bd035b55074bbfb43 # v4.0.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -89,6 +89,7 @@ jobs:
 
   container:
     name: Container and Bash 4.0
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -103,33 +104,28 @@ jobs:
         run: make build-test-image test-container
 
   dispatch:
+    name: Dispatch a release
     runs-on: ubuntu-latest
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    needs: [test, container]
+    timeout-minutes: 5
+    needs: [lint, test, container]
+    # A skipped job is not a failure, so every job in `needs` is required to
+    # have succeeded rather than merely not to have failed.
+    if: >-
+      github.event_name == 'push' &&
+      needs.lint.result == 'success' &&
+      needs.test.result == 'success' &&
+      needs.container.result == 'success'
     permissions:
-      contents: write
-      pull-requests: write
+      actions: write # dispatch release.yaml
     steps:
-      - name: Dispatch a release workflow run
-        # release only after every platform in the test matrix succeeded
-        # ref: https://github.com/actions/runner/issues/1251
-        if: ${{ github.event_name == 'push' && always() && !contains(join(needs.*.result, ','), 'failure') }}
+      - name: Dispatch the tested branch and commit
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          github-token: "${{ env.GITHUB_TOKEN }}"
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
           script: |
-            const payload = {
-              run_id: "${{ github.run_id }}",
-              sha: "${{ github.sha }}"
-            }
-
-            console.log("Sending event payload", JSON.stringify(payload, null, 2));
-
-            const { owner, repo } = context.repo;
-            await github.rest.repos.createDispatchEvent({
-              owner,
-              repo,
-              event_type: 'release',
-              client_payload: payload
+            await github.rest.actions.createWorkflowDispatch({
+              ...context.repo,
+              workflow_id: 'release.yaml',
+              ref: context.ref.replace('refs/heads/', ''),
+              inputs: { sha: context.sha }
             });

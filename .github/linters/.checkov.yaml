@@ -1,2 +1,7 @@
 skip-path:
   - test/bats
+
+# Release takes only the tested SHA. The job compares it with both the
+# checkout and the current branch head before invoking semantic-release.
+skip-check:
+  - CKV_GHA_7

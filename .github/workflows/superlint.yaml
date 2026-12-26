@@ -4,16 +4,18 @@ on: ["push", "pull_request"]
 
 permissions: {}
 
+concurrency:
+  group: "${{ github.workflow }}@${{ github.event.pull_request.head.label || github.head_ref || github.ref }}"
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Super-Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
-      packages: read
-      issues: write
-      pull-requests: write
-      statuses: write
+      statuses: write # publish individual linter results
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

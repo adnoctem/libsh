@@ -2,37 +2,59 @@ name: "Release"
 
 on:
   workflow_dispatch:
-  repository_dispatch:
-    types: [release]
+    inputs:
+      sha:
+        description: Commit verified by Testing on the selected branch
+        required: true
+        type: string
 
-permissions: read-all
+permissions: {}
 
 defaults:
   run:
     shell: bash
 
 concurrency:
-  group: "${{ github.workflow }}@${{ github.ref }}"
+  group: libsh-release
+  # Publishing may already have created a tag or uploaded some assets.
+  cancel-in-progress: false
 
 jobs:
   release:
+    if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next' }}
     runs-on: ubuntu-latest
-    env:
-      GITHUB_TOKEN: ${{ secrets.ANC_GITHUB_TOKEN }}
+    timeout-minutes: 30
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # semantic-release needs previous tags and the intervening commits.
+          fetch-depth: 0
 
       - name: Initialize the repository
         run: |
           make init
 
+      # A queued dispatch can be stale even when checkout matches its event.
+      - name: Verify the tested commit against the live branch
+        env:
+          TESTED_SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          checkout=$(git rev-parse HEAD)
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          if [[ $TESTED_SHA != "$checkout" || $checkout != "$head" ]]; then
+            echo "::error::The tested commit is no longer the branch head. Run Testing again." >&2
+            exit 1
+          fi
+
       - name: Semantic Release
+        # Only semantic-release needs the release identity to push and publish.
+        env:
+          GITHUB_TOKEN: ${{ secrets.ANC_GITHUB_TOKEN }}
         uses: cycjimmy/semantic-release-action@03595b5eaf44910cf239ff20904cc52d410f97d4 # v8.1.2
         id: semantic
         with:
@@ -47,3 +69,17 @@ jobs:
             @semantic-release/exec@7.1.0
             @semantic-release/git@11.0.1
             conventional-changelog-conventionalcommits@9.3.1
+
+      # Publishing is not transactional. Keeping what was built - including
+      # when the run failed - makes a partial release recoverable without
+      # rebuilding, which would produce different bytes under a version
+      # somebody may already have downloaded.
+      - name: Retain the prepared release for inspection or retry
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared-release-${{ github.run_id }}
+          path: |
+            dist/**
+          if-no-files-found: ignore
+          retention-days: 14
