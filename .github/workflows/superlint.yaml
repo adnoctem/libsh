@@ -4,16 +4,18 @@ on: ["push", "pull_request"]
 
 permissions: {}
 
+concurrency:
+  group: "${{ github.workflow }}@${{ github.event.pull_request.head.label || github.head_ref || github.ref }}"
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Super-Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
-      packages: read
-      issues: write
-      pull-requests: write
-      statuses: write
+      statuses: write # publish individual linter results
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,5 +37,11 @@ jobs:
           TRIVY_IGNOREFILE: .github/linters/.trivyignore.yaml
           # Prettier owns JSON formatting; keep Biome lint checks enabled.
           VALIDATE_BIOME_FORMAT: false
+          # The pre-commit hooks own formatting, with their own versions and
+          # options. This image bundles other versions and does not know them.
+          VALIDATE_JSON_PRETTIER: false
+          VALIDATE_MARKDOWN_PRETTIER: false
+          VALIDATE_YAML_PRETTIER: false
+          VALIDATE_SHELL_SHFMT: false
           # mostly false positives
           VALIDATE_SPELL_CODESPELL: false

@@ -186,7 +186,7 @@ function ubuntu_update_packages::exec() {
 # Returns:
 #   0 on success, 1 on a usage or confirmation error.
 #######################################
-function main() {
+function ubuntu_update::main() {
   local arg action autoremove dry_run assume_yes
 
   # --check-prerequisites answers on its own, before the parser can reject
@@ -231,7 +231,4 @@ function main() {
   ubuntu_update_packages::exec "$action" "$autoremove" "$dry_run"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+ubuntu_update::main "$@"

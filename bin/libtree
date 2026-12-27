@@ -70,11 +70,11 @@ HELP
     shift 2
   done
 
-  [[ $destination != /* && $destination != -* && $destination != *[[:cntrl:]]* &&
-    ! $destination =~ (^|/)\.\.?(/|$) && $destination != */ ]] || {
-    printf 'libtree: use a relative destination without dot components.\n' >&2
-    return 2
-  }
+  [[ $destination != /* && $destination != -* && $destination != *[[:cntrl:]]*
+    && ! $destination =~ (^|/)\.\.?(/|$) && $destination != */ ]] || {
+      printf 'libtree: use a relative destination without dot components.\n' >&2
+      return 2
+    }
   root=$(git rev-parse --show-toplevel) || return 1
   cd "$root" || return 1
   [[ -z $(git status --porcelain) ]] || {
@@ -131,11 +131,11 @@ HELP
 
   while IFS= read -r line; do
     read -r mode type oid path <<<"$line"
-    [[ $type == blob && ($mode == 100644 || $mode == 100755) &&
-      $path =~ ^(lib/[a-zA-Z0-9_./-]+|extensions/lib[a-z][a-z0-9_]*\.sh)$ ]] || {
-      printf 'libtree: unsupported source entry.\n' >&2
-      return 1
-    }
+    [[ $type == blob && ($mode == 100644 || $mode == 100755)
+      && $path =~ ^(lib/[a-zA-Z0-9_./-]+|extensions/lib[a-z][a-z0-9_]*\.sh)$ ]] || {
+        printf 'libtree: unsupported source entry.\n' >&2
+        return 1
+      }
     git -C "$work/upstream" update-index --add --cacheinfo "$mode,$oid,$path" || return 1
   done <"$work/entries"
 

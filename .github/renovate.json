@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":enablePreCommit"],
+  "git-submodules": {
+    "enabled": true
+  },
+  "assignees": ["MVProwess"],
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "14 days",
+      "description": "A major action release waits two weeks before it is proposed, which is about how long a first patch release takes to appear. The action that performs releases is the wrong place to be first. Minor and patch updates are not delayed."
+    }
+  ]
+}

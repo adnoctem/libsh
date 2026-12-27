@@ -166,7 +166,7 @@ function ubuntu_install_packages::exec() {
 #   0 on success or when everything is already installed, 1 on a usage,
 #   manifest or confirmation error.
 #######################################
-function main() {
+function ubuntu_install::main() {
   local arg filename skip_refresh assume_yes dry_run package name
   local -a requested=() missing=()
   local present=0
@@ -270,7 +270,4 @@ function main() {
   ubuntu_install_packages::exec "$dry_run" "${missing[@]}"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+ubuntu_install::main "$@"

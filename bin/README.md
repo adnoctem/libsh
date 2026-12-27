@@ -122,19 +122,9 @@ library directory's contents to a real destination. Shell rc files are not a dis
 
 ## Consume the Library in Scripts
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-LIB_DIR=${LIBSH_DIR:-"$(dirname "$SCRIPT_DIR")/lib"}
-[[ -r $LIB_DIR/lib.sh ]] || { printf 'Missing libsh: %s\n' "$LIB_DIR" >&2; exit 1; }
-LIB_DIR=$(cd -P -- "$LIB_DIR" && pwd)
-# shellcheck source=lib/lib.sh
-source "$LIB_DIR/lib.sh"
-```
-
-A nonempty `LIBSH_DIR` takes precedence. An unset or empty value falls back to the checkout's `lib` directory;
-an invalid explicit value fails with an actionable error. Resolve the directory once before sourcing multiple modules.
+Use the [shared loader and Makefile examples](../docs/USAGE.md#load-libsh-in-scripts)
+in consuming repositories. Only libsh’s own operational scripts fall back to
+`../lib` when `LIBSH_DIR` is empty. An invalid explicit path always fails.
 Repository tests and release tooling deliberately use checkout-local sources, and bootstrap executables remain standalone.
 Document the required libsh release/APIs in the consuming repository's `CONTRIBUTING.md`; pin CI installations explicitly.
 After sourcing `lib.sh`, `LIBSH_LOADED_VERSION` identifies the loaded release (`development` for an unstamped checkout).

@@ -100,16 +100,17 @@ merging, exports, application defaults and URI construction belong to the caller
 | [Options](#options)                   | Caller-defined flag parsing                    |
 | [Operating system](#operating-system) | Platform paths, Linux facts and accounts       |
 
-| Addon                       | Purpose and invocation dependencies                          |
-| --------------------------- | ------------------------------------------------------------ |
-| [apk](#apk-extension)       | Alpine installed/update queries; `apk`                       |
-| [apt](#apt-extension)       | Debian/Ubuntu simulations and parsers; APT, dpkg, `awk`      |
-| [dnf](#dnf-extension)       | RPM installed/update queries; `rpm`, DNF 4/5 `repoquery`     |
-| [`git`](#git-extension)     | Git repository inspection; `git`, `grep`                     |
-| [py](#py-extension)         | Python environment creation and current-shell activation     |
-| [secret](#secret-extension) | File/direct-value resolution and random generation; `od`     |
-| [shell](#shell-extension)   | History-file discovery and scrubbing; `grep`, file utilities |
-| [ui](#ui-extension)         | Confirmation, spinner and banners                            |
+| Addon                         | Purpose and invocation dependencies                          |
+| ----------------------------- | ------------------------------------------------------------ |
+| [apk](#apk-extension)         | Alpine installed/update queries; `apk`                       |
+| [apt](#apt-extension)         | Debian/Ubuntu simulations and parsers; APT, dpkg, `awk`      |
+| [dnf](#dnf-extension)         | RPM installed/update queries; `rpm`, DNF 4/5 `repoquery`     |
+| [`git`](#git-extension)       | Git repository inspection; `git`, `grep`                     |
+| [py](#py-extension)           | Python environment creation and current-shell activation     |
+| [release](#release-extension) | Version policy, file updates and SHA-256 manifests           |
+| [secret](#secret-extension)   | File/direct-value resolution and random generation; `od`     |
+| [shell](#shell-extension)     | History-file discovery and scrubbing; `grep`, file utilities |
+| [ui](#ui-extension)           | Confirmation, spinner and banners                            |
 
 ## Core reference
 
@@ -1056,15 +1057,17 @@ accepted, not a printf format or a list of words.
 
 | Intent  | Color  | `print_*` destination |
 | ------- | ------ | --------------------- |
-| INFO    | White  | stdout                |
+| INFO    | Cyan   | stdout                |
 | SUCCESS | Green  | stdout                |
 | NOTICE  | Yellow | stdout                |
-| DEBUG   | Cyan   | stderr, when enabled  |
+| DEBUG   | Gray   | stderr, when enabled  |
 | WARN    | Yellow | stderr                |
 | ERROR   | Red    | stderr                |
 
 Use info for progress, success for a completed successful outcome, notice for
 significant normal events, warn for recoverable concerns, and error for failures.
+Use `plain` for instructions in the terminal’s own foreground color.
+DEBUG uses gray 243 on `*256color*` terminals and ANSI bright black (90) elsewhere.
 Only the label is colored, and only when the destination is a terminal, `TERM`
 is not `dumb`, and `NO_COLOR` is unset or empty. Redirected intent output and
 `write_*` files receive no added ANSI codes. Applications emitting machine-readable
@@ -2850,6 +2853,70 @@ inspection.
 failures may partially change the shell.
 
 **Globals:** Activation may modify PATH, VIRTUAL_ENV, the prompt and shell functions.
+
+### release extension
+
+[Source](../extensions/librelease.sh)
+
+Load with `lib::load_extensions release` on Linux or macOS. Supply the version
+chosen by the caller or semantic-release. The helpers never build, sign or
+publish artifacts. Diagnostics go to stderr through the core logger.
+
+#### `ext::release::validate_version`
+
+```text
+ext::release::validate_version VERSION [--allow-zero-minor] [--dry-run]
+```
+
+**Arguments:** A bare `0.MINOR.PATCH` with no leading zeroes, prefix, prerelease
+or metadata. The minimum is `0.1.0`. Use `--allow-zero-minor` for projects such
+as libsh that also permit `0.0.x`. Validation is always read-only.
+
+**Outputs:** Silent on success. No files change.
+
+**Returns:** 0 accepted, 1 malformed or outside policy, 2 invalid invocation.
+
+**Dependencies:** Core SemVer validation and option parsing.
+
+#### `ext::release::write_version`
+
+```text
+ext::release::write_version FILE VERSION makefile|yaml [--dry-run]
+```
+
+**Arguments:** A regular text file, a bare SemVer core of any major version
+and the assignment format. Choose `makefile` for a top-level `VERSION :=`
+assignment or `yaml` for a top-level `version:` line such as in `galaxy.yml`.
+Exactly one matching line must exist. This is a line editor for simple scalar
+fields. It replaces the whole line, including any inline comment.
+
+**Outputs:** Progress on stdout. Preview checks the field without editing.
+A real write uses the [filesystem editor](#filesystem) with final symlinks
+refused and checks the resulting line literally. A failed post-write check
+does not roll back the edit.
+
+**Returns:** 0 verified or previewed, 1 file or verification failure, 2 invalid arguments.
+
+**Dependencies:** `grep` and the filesystem editor dependencies.
+
+#### `ext::release::write_checksums`
+
+```text
+ext::release::write_checksums DIRECTORY [--dry-run]
+```
+
+**Arguments:** A writable archive directory. Preview reports the planned path
+without requiring a build or creating files.
+
+**Outputs:** Progress on stdout. Replaces `CHECKSUMS_SHA256.txt` only after
+hashing all top-level `*.tar.gz` files, including hidden files, in C locale
+order. Entries use relative names for verification from the same directory.
+Matching directories, symlinks and special files are refused. Each new or
+replacement manifest uses mode `0666` filtered by the caller's umask.
+
+**Returns:** 0 written or previewed, 1 missing directory, empty selection or operational failure, 2 invalid arguments.
+
+**Dependencies:** `sha256sum` or `shasum -a 256`, `mktemp`, `mv`, `rm` and `rmdir`.
 
 ### secret extension
 

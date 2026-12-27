@@ -251,7 +251,7 @@ function mysql_migrate_charset::matches() {
 # Returns:
 #   0 on success, 1 on a usage, credential or confirmation error.
 #######################################
-function main() {
+function mysql_migrate::main() {
   local arg password password_file host port user charset collation dry_run assume_yes force db_name
   local -a db_names valid_names=()
 
@@ -367,7 +367,4 @@ function main() {
   done
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+mysql_migrate::main "$@"

@@ -795,8 +795,8 @@ function __libsh_fs_edit() (
 
   identity=$(__libsh_fs_edit_identity "$target") || return 1
   IFS=' ' read -r device inode links mode uid gid <<<"$identity"
-  if [[ ! $device =~ ^[0-9]+$ || ! $inode =~ ^[0-9]+$ || ! $links =~ ^[0-9]+$ ||
-    ! $mode =~ ^[0-7]+$ || ! $uid =~ ^[0-9]+$ || ! $gid =~ ^[0-9]+$ ]]; then
+  if [[ ! $device =~ ^[0-9]+$ || ! $inode =~ ^[0-9]+$ || ! $links =~ ^[0-9]+$ ]] \
+    || [[ ! $mode =~ ^[0-7]+$ || ! $uid =~ ^[0-9]+$ || ! $gid =~ ^[0-9]+$ ]]; then
     lib::log::print_error 'Could not read file identity and ownership.'
     return 1
   fi

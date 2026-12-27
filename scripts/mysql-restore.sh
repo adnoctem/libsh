@@ -151,7 +151,7 @@ function mysql_restore::exec() {
 # Returns:
 #   0 on success, 1 on a usage, credential or confirmation error.
 #######################################
-function main() {
+function mysql_restore::main() {
   local arg password password_file host port user database dry_run assume_yes file
   local -a dump_files valid_files=()
 
@@ -244,7 +244,4 @@ function main() {
   done
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+mysql_restore::main "$@"

@@ -74,8 +74,8 @@ function lib::load_extensions() {
       printf 'libsh: invalid extension name: %s\n' "$__libsh_lib_name" >&2
       return 2
     fi
-    if [[ ! -f $LIBSH_LIB_DIR/../extensions/lib$__libsh_lib_name.sh ||
-      ! -r $LIBSH_LIB_DIR/../extensions/lib$__libsh_lib_name.sh ]]; then
+    if [[ ! -f $LIBSH_LIB_DIR/../extensions/lib$__libsh_lib_name.sh
+      || ! -r $LIBSH_LIB_DIR/../extensions/lib$__libsh_lib_name.sh ]]; then
       printf 'libsh: extension %s is unavailable; install it for this core release.\n' "$__libsh_lib_name" >&2
       return 1
     fi

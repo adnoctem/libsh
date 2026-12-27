@@ -166,10 +166,10 @@ function __libsh_core_results_read() {
       __libsh_core_id=${__libsh_core_line%%$'\t'*}
       __libsh_core_status=${__libsh_core_line#*$'\t'}
 
-      if [[ $__libsh_core_line != *$'\t'* ||
-        ! $__libsh_core_id =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.:-]*$ ||
-        ! $__libsh_core_status =~ ^(pending|success|failure)$ ||
-        ${__libsh_core_seen[$__libsh_core_id]+set} ]]; then
+      if [[ $__libsh_core_line != *$'\t'* ]] \
+        || [[ ! $__libsh_core_id =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.:-]*$ ]] \
+        || [[ ! $__libsh_core_status =~ ^(pending|success|failure)$ ]] \
+        || [[ ${__libsh_core_seen[$__libsh_core_id]+set} ]]; then
         lib::log::print_error 'Invalid result store contents.'
         return 2
       fi
@@ -202,8 +202,9 @@ function lib::core::results_add() {
   local __libsh_core_name=${1:-} __libsh_core_id=${2:-} __libsh_core_status=${3:-}
   local __libsh_core_state __libsh_core_line __libsh_core_next=''
 
-  if [[ $# != 3 || ! $__libsh_core_id =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.:-]*$ ||
-    ! $__libsh_core_status =~ ^(pending|success|failure)$ ]]; then
+  if [[ $# != 3 ]] \
+    || [[ ! $__libsh_core_id =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.:-]*$ ]] \
+    || [[ ! $__libsh_core_status =~ ^(pending|success|failure)$ ]]; then
     lib::log::print_error 'results_add requires STORE ID and pending, success, or failure.'
     return 2
   fi

@@ -14,10 +14,10 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 LIB_DIR="$ROOT_DIR/lib"
 MAKEFILE="$ROOT_DIR/Makefile"
 DIST_DIR="$ROOT_DIR/dist"
-CHECKSUMS_FILE="$DIST_DIR/CHECKSUMS_SHA256.txt"
 
 # shellcheck source=lib/lib.sh
 . "$LIB_DIR/lib.sh"
+lib::load_extensions release
 
 # -------------------------
 #   Flag spec
@@ -56,7 +56,13 @@ declare -A OPTS_VALUES=()
 #   0 if all prerequisites were found, 1 otherwise.
 #######################################
 function release_prepare::prerequisites() {
-  local prerequisites=('sed' 'make' 'sha256sum' 'tar')
+  local prerequisite
+  local prerequisites=(sed grep make tar mktemp mv rm rmdir stat readlink cp chmod cmp tr cat tail head uname)
+  if lib::os::is_executable sha256sum; then
+    prerequisites+=(sha256sum)
+  else
+    prerequisites+=(shasum)
+  fi
 
   for prerequisite in "${prerequisites[@]}"; do
     if ! lib::os::is_executable "${prerequisite}"; then
@@ -69,64 +75,6 @@ function release_prepare::prerequisites() {
 
   lib::log::print_success "Found all prerequisites: '${prerequisites[*]}' in system PATH. Ready to proceed!"
   return 0
-}
-
-#######################################
-# Validate a proposed release before any files, tags or assets are written.
-# This explicit 0.x restriction must be reviewed when graduating to 1.0.0.
-# Globals:
-#   None
-# Arguments:
-#   1 - Version string to validate
-# Outputs:
-#   Validation errors to stderr.
-# Returns:
-#   0 if valid, 1 otherwise (with an error on stderr).
-#######################################
-function release_prepare::validate_version() {
-  local version=${1}
-
-  if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-    lib::log::print_error "Invalid version '$version'; expected a bare semver core, e.g. '0.6.0'."
-    return 1
-  fi
-
-  if [[ $version != 0.* ]]; then
-    lib::log::print_error "Refusing release '$version': only 0.x releases are enabled. Review the release policy before enabling 1.0.0."
-    return 1
-  fi
-
-  return 0
-}
-
-#######################################
-# Rewrite the Makefile's VERSION variable in place.
-# Globals:
-#   MAKEFILE (read)
-# Arguments:
-#   1 - New version string
-#   2 - "1" for a dry run, "" otherwise
-# Outputs:
-#   Errors to stderr; updates the Makefile version.
-# Returns:
-#   0 on success, 1 if the VERSION line could not be found.
-#######################################
-function release_prepare::set_makefile_version() {
-  local version=${1} dry_run=${2}
-
-  if ! grep -qE '^VERSION := ' "$MAKEFILE"; then
-    lib::log::print_error "Could not find a 'VERSION := ...' line in $MAKEFILE."
-    return 1
-  fi
-
-  if [[ $dry_run == "1" ]]; then
-    lib::log::print_notice "[dry-run] Would set 'VERSION := $version' in $MAKEFILE"
-    return 0
-  fi
-
-  sed -i.bak -E "s/^VERSION := .*/VERSION := $version/" "$MAKEFILE"
-  rm -f "$MAKEFILE.bak"
-  lib::log::print_success "Set 'VERSION := $version' in $MAKEFILE"
 }
 
 #######################################
@@ -149,50 +97,8 @@ function release_prepare::build() {
   fi
 
   lib::log::print_info "Rebuilding dist/ ..."
-  make -C "$ROOT_DIR" clean build
+  make -C "$ROOT_DIR" clean build || return 1
   lib::log::print_success "Finished rebuilding dist/"
-}
-
-#######################################
-# Write dist/CHECKSUMS_SHA256.txt for every archive in dist/.
-# Globals:
-#   DIST_DIR, CHECKSUMS_FILE (read)
-# Arguments:
-#   1 - "1" for a dry run, "" otherwise
-# Outputs:
-#   Checksum manifest on disk; command errors to stderr.
-# Returns:
-#   0 on success, 1 if dist/ or its archives are missing.
-#######################################
-function release_prepare::write_checksums() {
-  local dry_run=${1}
-  local -a archives=()
-
-  if [[ ! -d $DIST_DIR ]]; then
-    lib::log::print_error "dist/ directory not found at $DIST_DIR."
-    return 1
-  fi
-
-  while IFS= read -r -d '' archive; do
-    archives+=("$archive")
-  done < <(find "$DIST_DIR" -maxdepth 1 -name '*.tar.gz' -print0 | sort -z)
-
-  if [[ ${#archives[@]} -eq 0 ]]; then
-    lib::log::print_error "No *.tar.gz archives found in $DIST_DIR."
-    return 1
-  fi
-
-  if [[ $dry_run == "1" ]]; then
-    lib::log::print_notice "[dry-run] Would write SHA256 checksums for ${#archives[@]} archive(s) -> $CHECKSUMS_FILE"
-    return 0
-  fi
-
-  (
-    cd "$DIST_DIR"
-    sha256sum -- "${archives[@]##*/}"
-  ) >"$CHECKSUMS_FILE"
-
-  lib::log::print_success "Checksums written: $CHECKSUMS_FILE"
 }
 
 # --------------------------------
@@ -212,8 +118,9 @@ function release_prepare::write_checksums() {
 # Returns:
 #   0 on success, 1 on a usage or version error.
 #######################################
-function main() {
+function release_prepare::main() {
   local arg version dry_run
+  local -a preview=()
 
   # --check-prerequisites answers on its own, before the parser can reject
   # the run for the required flags a prerequisite check has no use for.
@@ -230,20 +137,21 @@ function main() {
   version="${OPTS_VALUES[version]}"
   dry_run="${OPTS_VALUES[dry_run]:-}"
 
-  release_prepare::validate_version "$version" || return 1
+  # libsh has always accepted the entire 0.x series.
+  ext::release::validate_version "$version" --allow-zero-minor || return 1
 
   if [[ ${OPTS_VALUES[check_version]:-} == 1 ]]; then
     return 0
   fi
 
-  release_prepare::set_makefile_version "$version" "$dry_run" || return 1
+  if [[ $dry_run == 1 ]]; then
+    preview=(--dry-run)
+  fi
+  ext::release::write_version "$MAKEFILE" "$version" makefile ${preview[@]+"${preview[@]}"} || return 1
   release_prepare::build "$dry_run" || return 1
-  release_prepare::write_checksums "$dry_run" || return 1
+  ext::release::write_checksums "$DIST_DIR" ${preview[@]+"${preview[@]}"} || return 1
 
   lib::log::print_success "Release prepare complete for version $version."
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+release_prepare::main "$@"

@@ -222,9 +222,9 @@ function ext::secret::resolve() {
   __libsh_data_scalar_reference "$__libsh_res_value" read || return 2
   __libsh_data_scalar_reference "$__libsh_res_file" read || return 2
 
-  if [[ $__libsh_res_out == "$__libsh_res_file" ||
-    ($__libsh_res_mode != text && $__libsh_res_mode != first-line) ||
-    ($__libsh_res_precedence != presence && $__libsh_res_precedence != nonempty) ]]; then
+  if [[ $__libsh_res_out == "$__libsh_res_file"
+    || ($__libsh_res_mode != text && $__libsh_res_mode != first-line)
+    || ($__libsh_res_precedence != presence && $__libsh_res_precedence != nonempty) ]]; then
     lib::log::print_error 'Invalid resolver policy or aliased file reference.'
     return 2
   fi

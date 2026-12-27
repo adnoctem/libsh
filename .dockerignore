@@ -31,6 +31,7 @@
 !test/extensions/apk.bats
 !test/extensions/dnf.bats
 !test/extensions/py.bats
+!test/extensions/release.bats
 !test/bats/
 !test/bats/**
 **/.git

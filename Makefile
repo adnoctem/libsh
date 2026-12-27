@@ -81,12 +81,13 @@ export
 # Executables
 # ---------------------------
 shellcheck := shellcheck
-shfmt := shfmt
+pre_commit := pre-commit
+run_shfmt := $(pre_commit) run --hook-stage manual --all-files
 markdownlint := markdownlint
 gitleaks := gitleaks
 actionlint := actionlint
 
-EXECUTABLES := $(shellcheck) $(shfmt) $(markdownlint) $(gitleaks) $(actionlint)
+EXECUTABLES := $(shellcheck) $(pre_commit) $(markdownlint) $(gitleaks) $(actionlint)
 
 # ---------------------------
 # User-defined variables
@@ -132,7 +133,7 @@ all:
 	echo "$$ALL_INFO"
 else
 all: clean
-	$(call log_success, "Building all bundles into $(OUT_DIR)")
+	$(call log_info, "Building all bundles into $(OUT_DIR)")
 	@$(MAKE) build
 endif
 
@@ -150,13 +151,13 @@ build:
 else
 build: out-dir
 ifeq ($(WHAT),)
-	$(call log_success, "Building the complete bundle and one per directory into $(OUT_DIR)")
+	$(call log_info, "Building the complete bundle and one per directory into $(OUT_DIR)")
 	@tar -vzcf "$(OUT_DIR)/$(PROJ_NAME)-$(VERSION).tar.gz" $(BUNDLES) extensions
 	# do not remove the ending semicolon as it will break the target
 	$(foreach type,$(BUNDLES),tar -vzcf "$(OUT_DIR)/$(PROJ_NAME)-$(type)-$(VERSION).tar.gz" $(type);)
 	$(foreach ext,$(EXTENSIONS),tar -zcf "$(OUT_DIR)/$(PROJ_NAME)-ext-$(ext)-$(VERSION).tar.gz" extensions/lib$(ext).sh;)
 else
-	$(call log_success, "Building tarball bundle for $(WHAT)")
+	$(call log_info, "Building tarball bundle for $(WHAT)")
 	@tar -vzcf "$(OUT_DIR)/$(PROJ_NAME)-$(WHAT)-$(VERSION).tar.gz" $(WHAT)
 endif
 endif
@@ -180,10 +181,10 @@ test:
 else
 test: update-submodules
 ifeq ($(WHAT),)
-	$(call log_success, "Testing all Bash sources!")
+	$(call log_info, "Testing all Bash sources!")
 	@$(BATS) -r $(TEST_DIR)/lib $(TEST_DIR)/extensions $(TEST_DIR)/bin
 else
-	$(call log_success, "Testing Bash sources for $(WHAT)")
+	$(call log_info, "Testing Bash sources for $(WHAT)")
 	@$(BATS) -r $(TEST_DIR)/$(WHAT)
 endif
 endif
@@ -202,7 +203,7 @@ build-test-image:
 	echo "$$BUILD_TEST_IMAGE_INFO"
 else
 build-test-image: update-submodules
-	$(call log_success, "Building container test image $(TEST_IMAGE)")
+	$(call log_info, "Building container test image $(TEST_IMAGE)")
 	@docker build -f "$(TEST_DIR)/container/Dockerfile" -t "$(TEST_IMAGE)" "$(ROOT_DIR)"
 endif
 
@@ -222,13 +223,13 @@ test-container:
 	echo "$$TEST_CONTAINER_INFO"
 else
 test-container: build-test-image
-	$(call log_success, "Testing container with bookworm Bash")
+	$(call log_info, "Testing container with bookworm Bash")
 	@docker run --rm --read-only --tmpfs /tmp:rw,exec,nosuid,nodev "$(TEST_IMAGE)"
-	$(call log_success, "Testing container with Bash 4.0")
+	$(call log_info, "Testing container with Bash 4.0")
 	@docker run --rm --read-only --tmpfs /tmp:rw,exec,nosuid,nodev \
 		-e PATH=/opt/bash-4.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
 		"$(TEST_IMAGE)"
-	$(call log_success, "Testing accounts in disposable root containers")
+	$(call log_info, "Testing accounts in disposable root containers")
 	@docker run --rm --user 0:0 --entrypoint bash "$(TEST_IMAGE)" /opt/libsh-test/accounts.sh
 	@docker run --rm --user 0:0 --entrypoint bash \
 		-e PATH=/opt/bash-4.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
@@ -245,12 +246,12 @@ init: update-submodules
 
 .PHONY: update-submodules
 update-submodules:
-	$(call log_notice, "Updating BATS submodules for $(PROJ_NAME) at: $(TEST_DIR)")
+	$(call log_info, "Updating BATS submodules for $(PROJ_NAME) at: $(TEST_DIR)")
 	git submodule update --init --force
 
 .PHONY: clean
 clean:
-	$(call log_attention, "Removing output directory for $(PROJ_NAME) at: $(OUT_DIR)")
+	$(call log_notice, "Removing output directory for $(PROJ_NAME) at: $(OUT_DIR)")
 	@rm -rf $(OUT_DIR)
 
 # ---------------------------
@@ -259,7 +260,7 @@ clean:
 
 .PHONY: out-dir
 out-dir:
-	$(call log_notice, "Creating output directory for distribution at: $(OUT_DIR)")
+	$(call log_info, "Creating output directory for distribution at: $(OUT_DIR)")
 	@mkdir -p $(OUT_DIR)
 
 
@@ -294,8 +295,11 @@ tools-check:
 # ---------------------------
 .PHONY: format
 format:
-	$(call log_notice, "Formatting all Bash sources with shfmt")
-	@shfmt --apply-ignore --write .
+	$(call log_info, "Formatting all Bash sources with shfmt")
+	# Pre-commit reports edits as failures. Only show errors if drift remains.
+	@if ! report=$$($(run_shfmt) shfmt-format); then \
+		$(run_shfmt) shfmt-check || { printf '%s\n' "$$report" >&2; exit 1; }; \
+	fi
 
 # ---------------------------
 # Linting
@@ -321,4 +325,4 @@ shellcheck:
 
 .PHONY: shfmt
 shfmt:
-	@shfmt --apply-ignore --diff .
+	@$(run_shfmt) shfmt-check

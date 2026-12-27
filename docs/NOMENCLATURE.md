@@ -1,7 +1,7 @@
 # `libsh` Nomenclature
 
 Use these conventions when adding or renaming files and functions. This document
-covers `lib/`, `extensions/`, and `scripts/`; executable entry points in `bin/` are outside its scope.
+covers `lib/`, `extensions/`, `scripts/`, and `tools/`; executable entry points in `bin/` are outside its scope.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for implementation and testing requirements.
 
 ## [lib](../lib)
@@ -90,7 +90,7 @@ Destructive behavior follows the confirmation requirements in
 
 ### Function names
 
-Derive the function namespace from the complete filename: remove `.sh`, replace
+Derive the helper namespace from the complete filename: remove `.sh`, replace
 every hyphen with an underscore, and append `::`. Function names following the
 prefix use lowercase words separated by underscores.
 
@@ -101,11 +101,15 @@ prefix use lowercase words separated by underscores.
 | `dns-compare-zones.sh`     | `dns_compare_zones::`     |
 | `archive-extract.sh`       | `archive_extract::`       |
 
-Use `main` as the script's unprefixed entry point. Name dependency checks
+Use `<domain>_<verb>::main` as the entry point in `scripts/` and `tools/`.
+Omit the optional object only for the entry point. For example,
+`mysql-migrate-charset.sh` ends with `mysql_migrate::main "$@"` and
+`tools/release-prepare.sh` ends with `release_prepare::main "$@"`.
+
+Name dependency checks
 `<prefix>::prerequisites` and the operation implementation `<prefix>::exec`
 where those functions are needed. Additional helpers such as `::plan` or
 `::from_manifest` use the same namespace; there is no fixed function count.
 
 When renaming a script, update its function namespace, call sites, and related
-documentation or automation in the same change. Known legacy prefix mismatches
-are tracked in [TODO.md](TODO.md); they do not define exceptions for new scripts.
+documentation or automation in the same change.

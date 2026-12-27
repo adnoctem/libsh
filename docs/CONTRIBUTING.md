@@ -54,8 +54,9 @@ To check formatting without modifying files, suitable for CI jobs and pre-commit
 make shfmt
 ```
 
-The formatter delegates indentation, spacing, and line-continuation rules entirely to `shfmt`, which reads its settings
-from [`.editorconfig`](../.editorconfig). There is no repository-specific post-processing.
+`make format`, `make shfmt` and `make lint` use the same `shfmt` version pinned in
+[`.pre-commit-config.yaml`](../.pre-commit-config.yaml). Make scans the working tree, including untracked
+shell files. The commit hook formats staged files. Both use [`.editorconfig`](../.editorconfig).
 
 Settings default to:
 
@@ -96,7 +97,7 @@ to start until they are all present, rather than failing halfway through:
 | Tool           | Scope                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------ |
 | `shellcheck`   | Library, scripts, tools, `bin/` executables, BATS tests, and container/integration helpers |
-| `shfmt`        | Formatting drift across the repository                                                     |
+| `pre-commit`   | Runs the pinned `shfmt` hook for shell formatting                                          |
 | `markdownlint` | All Markdown outside `test/` and `secrets/`                                                |
 | `actionlint`   | GitHub Actions workflows                                                                   |
 | `gitleaks`     | Secret scanning                                                                            |
@@ -141,8 +142,9 @@ The repository ships a pre-configured [`.pre-commit-config.yaml`](../.pre-commit
 pre-commit install
 ```
 
-The hooks vendor their own tool binaries, so they work without a local `make init`. They are deliberately a **fast
-subset** of `make lint` — treat `make lint` as authoritative before opening a pull request.
+Install Bun for the Prettier hook. Run `pre-commit run --all-files` before committing and repeat after
+automatic edits until clean. Also run `make lint` for the full Bash source list, including BATS and
+standalone executables, and the working-tree secret scan.
 
 ### Running Tests
 
@@ -266,8 +268,7 @@ Use the summary field to provide a succinct description of the change:
 
 Just as in the summary, use the imperative, present tense: "fix" not "fixed" nor "fixes".
 
-Explain the motivation for the change in the commit message body. This commit message should explain _why_ you are
-making the change.
+Open the body with objective bullet points and close with a paragraph explaining the motivation. Wrap lines at 72 columns.
 You can include a comparison of the previous behavior with the new behavior in order to illustrate the impact of the
 change.
 
@@ -316,8 +317,9 @@ The content of the commit message body should contain:
 
 1. Fork this repository, develop, and test your changes
 2. Run `make format`, `make lint`, and `make test` to ensure your changes pass all checks
-3. Add your GitHub username to the [`AUTHORS`](../.github/AUTHORS) and [`CODEOWNERS`](../.github/CODEOWNERS) files
-4. Submit a pull request
+3. Add your GitHub username to [`AUTHORS`](../.github/AUTHORS)
+4. Run `pre-commit run --all-files` and review any automatic edits
+5. Submit a pull request
 
 _**NOTE**_: In order to make testing and merging of PRs easier, please submit changes to unrelated areas of the
 repository in separate PRs.
@@ -343,7 +345,7 @@ review.
   Resolve that directory physically once before sourcing modules, so updates cannot mix releases.
   See [the consumer example](../bin/README.md#consume-the-library-in-scripts). Do not invoke `libman` at runtime.
 - Parse arguments through `lib::opt::parse` rather than positionally, and expose `--help` and `--check-prerequisites`
-- The parser returns on help: after parsing, return from `main` when `${OPTS_VALUES[help]:-}` is `1`.
+- The parser returns on help: after parsing, return from `<domain>_<verb>::main` when `${OPTS_VALUES[help]:-}` is `1`.
   Library functions declare all three parser arrays locally to preserve the enclosing caller's state.
 - Anything that changes state also offers `--dry-run`
 - Anything destructive is gated behind `ext::ui::confirm`, with `-y`/`--yes` to bypass it for unattended runs
@@ -463,9 +465,14 @@ The `VERSION` variable in the [`Makefile`](../Makefile) (read by [`make version`
 recently released version between releases. It is written back automatically as part of the release commit — do not
 edit it by hand.
 
-A green [`testing.yaml`](../.github/workflows/testing.yaml) run on `main` dispatches
-[`release.yaml`](../.github/workflows/release.yaml), which runs semantic-release. Its `prepareCmd`
+After lint, all platforms and the container pass on a push to `main` or `next`,
+[`testing.yaml`](../.github/workflows/testing.yaml) automatically dispatches
+[`release.yaml`](../.github/workflows/release.yaml) with the tested SHA on that branch.
+Release checks it against both the checkout and live branch head before running semantic-release.
+Its `prepareCmd`
 ([`tools/release-prepare.sh`](../tools/release-prepare.sh)) syncs the `Makefile`'s `VERSION` to the resolved next
-version, rebuilds `dist/` via `make build`, and writes `dist/CHECKSUMS_SHA256.txt`, before semantic-release tags the
+version using the checkout’s `release` extension with `--allow-zero-minor` (including `0.0.x`),
+rebuilds `dist/` via `make clean build`, and writes `dist/CHECKSUMS_SHA256.txt`, before semantic-release tags the
 release, publishes those archives as GitHub release assets, and commits the updated `Makefile` and `CHANGELOG.md`
-back to `main`.
+back to that branch. The workflow retains prepared files for 14 days even on failure.
+Recover missing assets from those files to avoid rebuilding a published version.

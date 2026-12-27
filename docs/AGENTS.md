@@ -1,10 +1,10 @@
-# AGENTS.md
+# AGENTS.md - `libsh`
 
 Agent guidance for `libsh`. This file lives in `docs/` and is symlinked as
 `AGENTS.md` at the repository root so it is loaded automatically. Human-facing
 sources of truth: [`CONTRIBUTING.md`](CONTRIBUTING.md) (workflow, commit
 format), [`NOMENCLATURE.md`](NOMENCLATURE.md) (naming rules),
-[`API.md`](API.md) (documented public APIs), [`TODO.md`](TODO.md) (known gaps),
+[`USAGE.md`](USAGE.md) (consumer examples), [`API.md`](API.md) (documented public APIs), [`TODO.md`](TODO.md) (known gaps),
 [`ARCHITECTURE.md`](ARCHITECTURE.md) (component boundaries), [`SECURITY.md`](SECURITY.md)
 (private vulnerability reporting), and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) (participation).
 
@@ -26,6 +26,7 @@ A Bash 4.0+ (MIT) library with core, optional extensions, and executable bundles
 
 Run `make init` first (checks out BATS submodules).
 
+- `pre-commit run --all-files` — run before committing and repeat after any automatic edits
 - `make lint` — shellcheck, shfmt `--diff`, markdownlint, actionlint, gitleaks (authoritative)
 - `make format` — rewrite Bash sources in place with shfmt (2-space indent; settings in `.editorconfig`)
 - `make test` — all BATS tests; `make test WHAT=lib`, `WHAT=extensions`, or `WHAT=bin` for one directory
@@ -46,13 +47,13 @@ Run `make init` first (checks out BATS submodules).
   Executable scripts in `scripts/`, `tools/`, and `bin/`, and test helpers, may omit `function`.
 - No `local -n` namerefs (must run on Bash 4.0–4.2); associative arrays are fine.
 - `scripts/` names: `<domain>-<verb>[-<object>].sh` with an approved verb from
-  NOMENCLATURE.md. Function namespace derives from the filename
-  (`archive-create.sh` → `archive_create::`, entry point `main`).
+  NOMENCLATURE.md. Helper namespaces use the full filename stem with underscores.
+  Scripts and tools end with `<domain>_<verb>::main "$@"` (omit the object).
 - Scripts parse args via `lib::opt::parse`: define `OPTS`, `declare -A OPTS_HELP`,
   `declare -A OPTS_VALUES` first; spec format is
   `"<short>,<long>:<key>:<0|1>:<required|optional>"`. Provide `--help`,
   `--check-prerequisites`, `--dry-run` for state changes, and gate destructive
-  actions with `ext::ui::confirm`. After parsing, return from `main` if `${OPTS_VALUES[help]:-}` is `1`;
+  actions with `ext::ui::confirm`. After parsing, return from `<domain>_<verb>::main` if `${OPTS_VALUES[help]:-}` is `1`;
   help returns to the caller. Library functions declare all three parser arrays locally.
 - Scripts resolve `LIBSH_DIR` (nonempty wins) with a checkout `../lib` fallback,
   fail if the library is missing, and `cd -P` once before sourcing. Never invoke

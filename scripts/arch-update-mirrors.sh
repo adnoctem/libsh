@@ -191,7 +191,7 @@ function arch_update_mirrors::exec() {
 # Returns:
 #   0 on success, 1 on a usage, reflector or confirmation error.
 #######################################
-function main() {
+function arch_update::main() {
   local arg countries latest protocol filename dry_run assume_yes
 
   # --check-prerequisites answers on its own, before the parser can reject
@@ -236,7 +236,4 @@ function main() {
   arch_update_mirrors::exec "$countries" "$latest" "$protocol" "$filename" "$dry_run" "$assume_yes"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+arch_update::main "$@"

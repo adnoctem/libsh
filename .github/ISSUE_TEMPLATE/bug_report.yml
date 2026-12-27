@@ -1,0 +1,52 @@
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+name: 🐞 Bug
+description: Create a report to help us improve
+labels: ["tech-issues"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue. Please fill in as much of the following form as you're able.
+
+        **Please do not report security vulnerabilities here.** Report them privately as described in
+        `docs/SECURITY.md`.
+  - type: input
+    attributes:
+      label: Version
+      description: The version you are running, as the software reports it
+      placeholder: 1.2.3
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: What architecture are you using?
+      options:
+        - amd64
+        - arm64
+  - type: textarea
+    attributes:
+      label: What steps will reproduce the bug?
+      placeholder: |
+        1. In this environment...
+        2. With this config...
+        3. Run '...'
+        4. See error...
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is the expected behavior?
+  - type: textarea
+    attributes:
+      label: What do you see instead?
+      description: If possible please provide textual output instead of screenshots.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Relevant log output
+      description: |
+        Please redact before pasting. Never paste a secret, an API token or a credential.
+      render: shell

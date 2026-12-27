@@ -141,7 +141,7 @@ function ubuntu_update_security::exec() {
 #   0 on success or when nothing is pending, 1 on a usage or confirmation
 #   error.
 #######################################
-function main() {
+function ubuntu_update::main() {
   local arg skip_refresh assume_yes dry_run simulation package
   local -a packages=()
 
@@ -198,7 +198,4 @@ function main() {
   ubuntu_update_security::exec "$dry_run" "${packages[@]}"
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+ubuntu_update::main "$@"

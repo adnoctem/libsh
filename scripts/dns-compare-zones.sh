@@ -135,7 +135,7 @@ function dns_compare_zones::exec() {
 #   0 when every type matched or only warned, 1 on a usage error or a
 #   differing error-level type, 2 when a query failed.
 #######################################
-function main() {
+function dns_compare::main() {
   local arg zone type rc failures=0 warnings=0 queries=0
   local -a nameservers types warn_types
 
@@ -200,7 +200,4 @@ function main() {
   return 0
 }
 
-# ------------
-# 'main' call
-# ------------
-main "$@"
+dns_compare::main "$@"

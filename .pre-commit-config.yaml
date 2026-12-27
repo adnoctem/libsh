@@ -7,9 +7,11 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-yaml
+        args: ["--allow-multiple-documents"]
       - id: end-of-file-fixer
       - id: trailing-whitespace
       - id: mixed-line-ending
+        args: ["--fix=lf"]
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.49.1
@@ -58,17 +60,32 @@ repos:
         args: ["-x"]
 
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: v3.14.1-1
+    rev: v3.15.0-1
     hooks:
+      # Keep .editorconfig active for indented cases and leading operators.
       - id: shfmt
         name: "Format Shell files with 'shfmt'"
+      # Make scans the working tree, including new files before git add.
+      # Keep the regular commit hook limited to the staged filenames.
+      - id: shfmt
+        alias: shfmt-check
+        name: Check shell formatting
+        stages: [manual]
+        pass_filenames: false
+        args: [--apply-ignore, --diff, .]
+      - id: shfmt
+        alias: shfmt-format
+        name: Format shell sources
+        stages: [manual]
+        pass_filenames: false
+        args: [--apply-ignore, --write, .]
 
   # Local hooks
   - repo: local
     hooks:
       - id: prettier-format
         name: Prettier format
-        entry: bun x prettier --write
+        entry: bun x prettier --write --print-width 120
         language: system
         files: \.(md|json|ya?ml)$
         # Without this, pre-commit can batch matched files across several

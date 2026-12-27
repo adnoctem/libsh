@@ -2,7 +2,7 @@
     <!-- libsh -->
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://github.com/adnoctem/artwork/blob/425046029eaed451f5ced22ddc650059dff11878/projects/libsh/icon/color/bash-icon-color.png?raw=true">
-      <img src="https://github.com/adnoctem/artwork/blob/425046029eaed451f5ced22ddc650059dff11878/projects/libsh/icon/color/bash-icon-color.png?raw=true" alt="Bash Logo" width="225">
+      <img src="https://github.com/adnoctem/artwork/blob/425046029eaed451f5ced22ddc650059dff11878/projects/libsh/icon/color/bash-icon-color.png?raw=true" alt="Bash Logo" width="256">
     </picture>
     <h1 align="center">libsh</h1>
 </p>
@@ -19,6 +19,8 @@
 > Public APIs, file layouts, and command-line interfaces may change between releases. Pin a release for reproducible builds
 > and review its release notes before updating. Stable compatibility guarantees will begin with version `1.0.0`.
 
+## 📖 Overview
+
 An open-source [MIT][license]-licensed [Bash][bash] library maintained by [Ad Noctem Collective][gh_org] for
 Bash 4.0 and above. It provides reusable functions for filesystem operations, data conversion, networking, logging,
 argument parsing and system administration, with optional extensions for domain-specific tasks.
@@ -34,81 +36,21 @@ for installation paths, selective bundles, updates and container usage.
 
 ## ✨ TL;DR
 
-Install core and configure your shell. The installer can add a `LIBSH_DIR` export to your Bash or Zsh rc file;
-it does not load library functions or change `PATH`. Use the paths printed by the installer if you choose a custom
-or system-wide installation.
-
-```shell
-# Install core and opt in to a LIBSH_DIR export in ~/.bashrc (or use --init-shell zsh).
-curl -fsSL https://raw.githubusercontent.com/adnoctem/libsh/main/bin/install | bash -s -- --init-shell bash
-
-# For the default user installation, make libman available in this shell.
-# Add this PATH line to your shell configuration yourself if needed.
-export PATH="$HOME/.local/bin:$PATH"
-export LIBSH_DIR="$(libman path)"
-
-# Inspect the installation and update core and the standalone manager.
-libman status
-libman update
-libman self-update
-
-# Install optional addons matching the installed core release.
-libman extension-add git secret
-libman extensions
-```
-
-Run the following library examples in **Bash 4.0+**, including on macOS; its bundled Bash 3.2 is insufficient.
-The [Bash manual][bash_docs] explains the language and shell features used throughout the project.
-Start a fresh consuming shell after updating: already-sourced functions remain in existing shells.
+Use Bash 4.0 or newer, including on macOS. From a trusted checkout, try core in a fresh Bash process.
 
 ```bash
-# Load core; LIBSH_DIR points to the directory containing lib.sh.
-source "$LIBSH_DIR/lib.sh"
-
-# Log readable, timestamped messages. Debug is silent unless enabled.
-lib::log::print_info 'Starting configuration'
-LIBSH_DEBUG=true lib::log::print_debug 'Debug enabled for this call'
-lib::log::print_success 'Core is ready'
-
-# Keep calculations in bytes and format only for display.
-bytes=$(lib::data::bytes_from 2 MiB)
-lib::data::bytes_to "$bytes" KB 3   # 2097.152
-lib::data::bytes_format "$bytes"    # 2.00 MiB
-
-# Installing an addon does not load it; request it explicitly when needed.
-lib::load_extensions git secret
+export LIBSH_DIR="$PWD/lib"
+bash -c 'source "$LIBSH_DIR/lib.sh" && lib::log::print_success "Core loaded"'
 ```
 
-Try an edit against a disposable configuration file. Editing uses POSIX extended regular expressions with sed-style
-replacement text. No match is an error. Default edits replace the file; `--in-place` retains the existing file object
-and can work in a nonwritable parent directory, but an interrupted write can leave partial contents.
-
-```bash
-source "$LIBSH_DIR/lib.sh"
-
-config=$(mktemp /tmp/libsh-example.XXXXXXXX)
-printf 'workers=2\n' >"$config"
-lib::fs::file_replace_content "$config" '^workers=[0-9]+$' 'workers=4'
-cat "$config" # workers=4
-
-lib::fs::file_replace_content "$config" '^workers=[0-9]+$' 'workers=8' --in-place
-cat "$config" # workers=8
-rm -- "$config"
-```
-
-Operational scripts run from a checkout and have their own command dependencies. Inspect help and check prerequisites
-before invoking them; use `--dry-run` to preview supported state-changing operations.
-
-```shell
-./scripts/archive-create.sh --help
-./scripts/archive-create.sh --check-prerequisites
-./scripts/archive-create.sh --sources ./docs --output-dir /tmp/libsh-archives --dry-run
-```
+Read the [user guide][doc_usage] for a pinned installation, a shared script loader, Makefile logging and recovery.
+The [Bash manual][bash_docs] explains the language features used in the examples.
 
 ## 📚 Documentation
 
 | Document                                        | What you will find                                                                                                         |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [User guide][doc_usage]                         | Installation, everyday tasks, tested script and Makefile examples, and troubleshooting.                                    |
 | [Architecture][doc_architecture]                | Repository layout, core and extension boundaries, loading, runtime contracts and release flow.                             |
 | [API reference][doc_api]                        | Every public core and extension function, with arguments, return statuses, output behavior, dependencies and examples.     |
 | [Installation and management][doc_installation] | Bootstrap options, libman commands, addon selection, shell setup, container images and vendoring with libtree.             |
@@ -145,6 +87,7 @@ Project references and upstream tools are listed in [Source Acknowledgements][do
 <!-- File references -->
 
 [license]: LICENSE
+[doc_usage]: docs/USAGE.md
 [authors]: .github/AUTHORS
 [codeowners]: .github/CODEOWNERS
 [dir_lib]: lib
