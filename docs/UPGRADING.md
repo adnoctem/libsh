@@ -267,4 +267,4 @@ If you vendor with `libtree`, update the remote and branch names in your automat
 | `bin/libinstall`               | `bin/libtree`                                             |
 | `bashlib-lib` prefix in `pull` | `scripts/lib` by default, or the destination after `pull` |
 
-Check the actual subtree path before changing source lines. The old `pull` hard-coded its prefix. Through v0.5, `update` merges into `lib` even if you supply a different destination. Stop before updating if your subtree lives elsewhere.
+Check the actual subtree path before changing source lines. The old `pull` hardcoded its prefix. Through v0.5, `update` merges into `lib` even if you supply a different destination. Stop before updating if your subtree lives elsewhere.
