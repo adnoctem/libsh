@@ -37,5 +37,11 @@ jobs:
           TRIVY_IGNOREFILE: .github/linters/.trivyignore.yaml
           # Prettier owns JSON formatting; keep Biome lint checks enabled.
           VALIDATE_BIOME_FORMAT: false
+          # The pre-commit hooks own formatting, with their own versions and
+          # options. This image bundles other versions and does not know them.
+          VALIDATE_JSON_PRETTIER: false
+          VALIDATE_MARKDOWN_PRETTIER: false
+          VALIDATE_YAML_PRETTIER: false
+          VALIDATE_SHELL_SHFMT: false
           # mostly false positives
           VALIDATE_SPELL_CODESPELL: false
