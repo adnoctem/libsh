@@ -54,8 +54,9 @@ To check formatting without modifying files, suitable for CI jobs and pre-commit
 make shfmt
 ```
 
-The formatter delegates indentation, spacing, and line-continuation rules entirely to `shfmt`, which reads its settings
-from [`.editorconfig`](../.editorconfig). There is no repository-specific post-processing.
+`make format`, `make shfmt` and `make lint` use the same `shfmt` version pinned in
+[`.pre-commit-config.yaml`](../.pre-commit-config.yaml). Make scans the working tree, including untracked
+shell files. The commit hook formats staged files. Both use [`.editorconfig`](../.editorconfig).
 
 Settings default to:
 
@@ -96,7 +97,7 @@ to start until they are all present, rather than failing halfway through:
 | Tool           | Scope                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------ |
 | `shellcheck`   | Library, scripts, tools, `bin/` executables, BATS tests, and container/integration helpers |
-| `shfmt`        | Formatting drift across the repository                                                     |
+| `pre-commit`   | Runs the pinned `shfmt` hook for shell formatting                                          |
 | `markdownlint` | All Markdown outside `test/` and `secrets/`                                                |
 | `actionlint`   | GitHub Actions workflows                                                                   |
 | `gitleaks`     | Secret scanning                                                                            |

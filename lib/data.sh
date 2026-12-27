@@ -89,8 +89,8 @@ function __libsh_data_scalar_reference() {
   if __libsh_ref_decl=$(declare -p "$1" 2>/dev/null); then
     __libsh_ref_flags=${__libsh_ref_decl#declare -}
     __libsh_ref_flags=${__libsh_ref_flags%% *}
-    if [[ $__libsh_ref_flags == *[aAinlu]* ||
-      (${2:-write} == write && $__libsh_ref_flags == *r*) ]]; then
+    if [[ $__libsh_ref_flags == *[aAinlu]*
+      || (${2:-write} == write && $__libsh_ref_flags == *r*) ]]; then
       lib::log::print_error 'Variable must be an ordinary, non-transforming scalar (writable for output).'
       return 2
     fi

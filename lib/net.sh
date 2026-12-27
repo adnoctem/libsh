@@ -1663,9 +1663,9 @@ function lib::net::http_probe() {
     --write-out '%{http_code}' --connect-timeout "$timeout" --max-time "$timeout" \
     --proto '=http,https' --proto-redir "$redirects" --max-redirs 5 \
     ${options[@]+"${options[@]}"} --config - <<<"url = \"$url\"" 2>/dev/null) || {
-    lib::log::print_error 'HTTP transport failed.'
-    return 3
-  }
+      lib::log::print_error 'HTTP transport failed.'
+      return 3
+    }
 
   if [[ ! $status =~ ^[1-5][0-9][0-9]$ ]]; then
     lib::log::print_error 'HTTP transport returned no valid status.'

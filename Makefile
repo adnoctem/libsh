@@ -81,12 +81,13 @@ export
 # Executables
 # ---------------------------
 shellcheck := shellcheck
-shfmt := shfmt
+pre_commit := pre-commit
+run_shfmt := $(pre_commit) run --hook-stage manual --all-files
 markdownlint := markdownlint
 gitleaks := gitleaks
 actionlint := actionlint
 
-EXECUTABLES := $(shellcheck) $(shfmt) $(markdownlint) $(gitleaks) $(actionlint)
+EXECUTABLES := $(shellcheck) $(pre_commit) $(markdownlint) $(gitleaks) $(actionlint)
 
 # ---------------------------
 # User-defined variables
@@ -295,7 +296,10 @@ tools-check:
 .PHONY: format
 format:
 	$(call log_info, "Formatting all Bash sources with shfmt")
-	@shfmt --apply-ignore --write .
+	# Pre-commit reports edits as failures. Only show errors if drift remains.
+	@if ! report=$$($(run_shfmt) shfmt-format); then \
+		$(run_shfmt) shfmt-check || { printf '%s\n' "$$report" >&2; exit 1; }; \
+	fi
 
 # ---------------------------
 # Linting
@@ -321,4 +325,4 @@ shellcheck:
 
 .PHONY: shfmt
 shfmt:
-	@shfmt --apply-ignore --diff .
+	@$(run_shfmt) shfmt-check
