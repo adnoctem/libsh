@@ -1,3 +1,15 @@
+## [0.9.0](https://github.com/adnoctem/libsh/compare/v0.8.0...v0.9.0) (2026-12-27)
+
+### Features
+
+* **lib:** share release policy, version edits and checksums ([6a0e6e3](https://github.com/adnoctem/libsh/commit/6a0e6e335a170b5a30f95c2a855b4bc9d427dcbe))
+
+### Bug Fixes
+
+* **lib:** distinguish status and debug labels on light terminals ([53596fc](https://github.com/adnoctem/libsh/commit/53596fc8a87ff8589efc9ad96df80144e045dddc))
+* **lib:** respect the caller's umask for release checksums ([b79bd2a](https://github.com/adnoctem/libsh/commit/b79bd2a362070a7ba93a0caa95ba5bc472a6a1c5))
+* **scripts:** avoid broken pipes on large Arch update lists ([e85fbc7](https://github.com/adnoctem/libsh/commit/e85fbc7be2eb0e920a5ba29b5c74a238306f026c))
+
 ## [0.8.0](https://github.com/adnoctem/libsh/compare/v0.7.0...v0.8.0) (2026-12-22)
 
 ### Features
