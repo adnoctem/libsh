@@ -40,9 +40,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 The installer and manager never change `PATH`, `BASH_ENV`, `/etc/environment`, or the parent shell.
 `--no-modify-profile` explicitly forbids rc changes and conflicts with `--init-shell`.
-The former `--profile-targets` / `LIBSH_PROFILE_TARGETS` settings are rejected with migration instructions.
-When migrating an older installation, manually remove any old libsh auto-sourcing blocks, profile.d file, or
-`BASH_ENV` setting you no longer want; the manager does not edit those locations.
+For older installations, see the [shell setup changes in v0.5](../docs/UPGRADING.md#from-v04-to-v05).
 
 ## Optional Extensions
 

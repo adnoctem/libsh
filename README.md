@@ -51,6 +51,7 @@ The [Bash manual][bash_docs] explains the language features used in the examples
 | Document                                        | What you will find                                                                                                         |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [User guide][doc_usage]                         | Installation, everyday tasks, tested script and Makefile examples, and troubleshooting.                                    |
+| [Upgrade guide][doc_upgrading]                  | Changes to pinned installations, script calls and output across releases.                                                  |
 | [Architecture][doc_architecture]                | Repository layout, core and extension boundaries, loading, runtime contracts and release flow.                             |
 | [API reference][doc_api]                        | Every public core and extension function, with arguments, return statuses, output behavior, dependencies and examples.     |
 | [Installation and management][doc_installation] | Bootstrap options, libman commands, addon selection, shell setup, container images and vendoring with libtree.             |
@@ -88,6 +89,7 @@ Project references and upstream tools are listed in [Source Acknowledgements][do
 
 [license]: LICENSE
 [doc_usage]: docs/USAGE.md
+[doc_upgrading]: docs/UPGRADING.md
 [authors]: .github/AUTHORS
 [codeowners]: .github/CODEOWNERS
 [dir_lib]: lib

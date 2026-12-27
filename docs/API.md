@@ -9,7 +9,8 @@ unsupported. This reference covers every public function in `lib/` and
 The default installation contains core only. Extensions are installed addons;
 loading an addon never downloads it. Install during the build stage when making
 container images, then source the installed library during build or startup.
-See [installation and selective bundles](../bin/README.md).
+See [installation and selective bundles](../bin/README.md) and the
+[upgrade guide](UPGRADING.md) for previous module paths and function names.
 
 ```bash
 source /usr/local/lib/libsh/lib.sh
@@ -26,6 +27,13 @@ once before sourcing so a manager update cannot mix releases within one shell.
 
 Only the loader uses `lib::<function>`. Other core APIs use
 `lib::<module>::<function>` and addons use `ext::<name>::<function>`.
+
+Legacy Git helpers and fatal TCP wrappers retain their documented behavior for
+now. Their presence is not a recommendation to copy those patterns into new
+APIs. See [contributor requirements](CONTRIBUTING.md) and
+[naming conventions](NOMENCLATURE.md). The API coverage test requires every public
+function to have exactly one entry here; behavior changes must update its
+contract, examples and tests in the same change.
 
 ## Shared contracts
 
@@ -1108,12 +1116,7 @@ The raw `print`, `plain` and `write` APIs below remain for unstructured output.
 Raw `print` intentionally emits caller-selected ANSI codes even when redirected;
 raw `write` timestamps only when requested. Neither is debug-gated.
 
-**Migration:** The color convenience functions `red`, `green`, `yellow`, `cyan`,
-`timed` and all `timed_*` helpers have been removed. Select an intent by message
-meaning, rather than translating colors mechanically. For example, use
-`print_success` for completed work and `print_info` for work in progress. WARN now
-uses stderr; NOTICE uses stdout. All intent emitters include a UTC timestamp, so
-consumers that parse old color-only or local-time output must update accordingly.
+For changes to color and timed output, see the [logging changes in v0.6](UPGRADING.md#separate-terminal-output-from-file-writes).
 
 #### `lib::log::print`
 
@@ -3175,30 +3178,3 @@ Print a divider line.
 **Outputs:** The divider.
 
 **Returns:** The final output command status.
-
-## Migration from the longer module names
-
-This prerelease rework has no compatibility aliases for renamed namespaces.
-Update source paths and function calls together, then select the addons your
-application actually needs. The [README.md notice](../README.md) describes the
-0.x breaking-change policy; this reference does not change release versioning.
-
-| Previous surface                                             | Current surface                                                  |
-| ------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `lib::lib::load`                                             | `lib::load`; addons use `lib::load_extensions`                   |
-| `lib/networking.sh`, `lib::networking::*`                    | `lib/net.sh`, `lib::net::*`                                      |
-| `lib/opts.sh`, `lib::opts::*`                                | `lib/opt.sh`, `lib::opt::*`                                      |
-| `lib/array.sh`, `lib::array::*`                              | `lib/data.sh`, `lib::data::*`                                    |
-| Path, executable and root-permission helpers                 | Consolidated under `lib::os::*`                                  |
-| Core APT, secret, Git, Python, shell and UI helpers          | Explicitly installed `extensions/lib<name>.sh`, `ext::<name>::*` |
-| `lib::os::ensure_existence`, `lib::os::ensure_directory`     | `lib::fs::ensure_existence`, `lib::fs::ensure_directory`         |
-| `lib::net::is_ipv4`, `lib::net::is_ipv6`                     | `lib::net::ipv4_validate`, `lib::net::ipv6_validate`             |
-| Fatal `tcp_probe`/`tcp_dsn_probe` use                        | Prefer `endpoint_from_uri` and returning `tcp_wait`              |
-| Implicit repair of an existing incomplete Python environment | Explicitly repair/remove it before `ext::py::venv`               |
-
-Legacy Git helpers and fatal TCP wrappers retain their documented behavior for
-now. Their presence is not a recommendation to copy those patterns into new
-APIs. See [contributor requirements](CONTRIBUTING.md) and
-[naming conventions](NOMENCLATURE.md). The API coverage test requires every public
-function to have exactly one entry here; behavior changes must update its
-contract, examples and tests in the same change.

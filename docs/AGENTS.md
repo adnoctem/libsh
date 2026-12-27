@@ -4,7 +4,8 @@ Agent guidance for `libsh`. This file lives in `docs/` and is symlinked as
 `AGENTS.md` at the repository root so it is loaded automatically. Human-facing
 sources of truth: [`CONTRIBUTING.md`](CONTRIBUTING.md) (workflow, commit
 format), [`NOMENCLATURE.md`](NOMENCLATURE.md) (naming rules),
-[`USAGE.md`](USAGE.md) (consumer examples), [`API.md`](API.md) (documented public APIs), [`TODO.md`](TODO.md) (known gaps),
+[`USAGE.md`](USAGE.md) (consumer examples), [`UPGRADING.md`](UPGRADING.md) (release upgrades),
+[`API.md`](API.md) (documented public APIs), [`TODO.md`](TODO.md) (known gaps),
 [`ARCHITECTURE.md`](ARCHITECTURE.md) (component boundaries), [`SECURITY.md`](SECURITY.md)
 (private vulnerability reporting), and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) (participation).
 
